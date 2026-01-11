@@ -2,9 +2,22 @@
 <aside class="app-sidebar">
     <!-- START BRAND LOGO -->
     <div class="app-sidebar-logo px-6 justify-content-center align-items-center">
-        <a href="index">
-            <img height="35" class="app-sidebar-logo-default" alt="Logo" src="{{ asset('assets/images/light-logo.png') }}">
-            <img height="40" class="app-sidebar-logo-minimize" alt="Logo" src="{{ asset('assets/images/Favicon.png') }}">
+        <a href="{{ route('home') }}">
+            @php
+                $logoUrl = getLogoUrl('logo');
+                $faviconUrl = getLogoUrl('favicon');
+                $appName = getAppSettings('app_name', 'NoSurat');
+            @endphp
+            @if($logoUrl)
+                <img height="35" class="app-sidebar-logo-default" alt="{{ $appName }}" src="{{ $logoUrl }}">
+            @else
+                <span class="app-sidebar-logo-default fw-bold text-primary fs-4">{{ $appName }}</span>
+            @endif
+            @if($faviconUrl)
+                <img height="40" class="app-sidebar-logo-minimize" alt="{{ $appName }}" src="{{ $faviconUrl }}">
+            @else
+                <span class="app-sidebar-logo-minimize fw-bold text-primary fs-5">{{ substr($appName, 0, 2) }}</span>
+            @endif
         </a>
     </div>
     <!-- END BRAND LOGO -->
@@ -20,9 +33,12 @@
     <div class="offcanvas-header hstack border-bottom">
         <!-- START BRAND LOGO -->
         <div class="app-sidebar-logo">
-            <a href="index">
-                <img height="35" class="app-sidebar-logo-default h-25px" alt="Logo" src="{{ asset('assets/images/light-logo.png') }}">">
-                <img height="40" class="app-sidebar-logo-minimize" alt="Logo" src="{{ asset('assets/images/Favicon.png') }}">">
+            <a href="{{ route('home') }}">
+                @if($logoUrl)
+                    <img height="35" class="app-sidebar-logo-default h-25px" alt="{{ $appName }}" src="{{ $logoUrl }}">
+                @else
+                    <span class="fw-bold text-primary">{{ $appName }}</span>
+                @endif
             </a>
         </div>
         <button type="button" class="btn-close bg-transparent" data-bs-dismiss="offcanvas" aria-label="Close">
