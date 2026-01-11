@@ -7,8 +7,8 @@
         <!-- HORIZONTAL BRAND LOGO -->
         <div class="app-sidebar-logo app-horizontal-logo justify-content-center align-items-center">
           <a href="index">
-            <img height="35" class="app-sidebar-logo-default" alt="Logo" loading="lazy" src="{{ asset('assets/images/light-logo.png') }}">">
-            <img height="40" class="app-sidebar-logo-minimize" alt="Logo" loading="lazy" src="{{ asset('assets/images/Favicon.png') }}">">
+            <img height="35" class="app-sidebar-logo-default" alt="Logo" loading="lazy" src="{{ getLogoUrl('logo') ?? asset('assets/images/light-logo.png') }}">
+            <img height="40" class="app-sidebar-logo-minimize" alt="Logo" loading="lazy" src="{{ getLogoUrl('favicon') ?? asset('assets/images/Favicon.png') }}">
           </a>
         </div>
 
@@ -522,69 +522,63 @@
         <div class="dropdown profile-dropdown features-dropdown">
           <button type="button" id="accountNavbarDropdown" class="btn profile-btn shadow-none px-0 hstack gap-0 gap-sm-3" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" data-bs-dropdown-animation>
             <span class="position-relative">
-              <span class="avatar-item avatar overflow-hidden">
-                <img class="img-fluid" src="{{ asset('assets/images/avatar/avatar-1.jpg') }}" alt="avatar image">
+              <span class="avatar-item avatar overflow-hidden bg-primary-subtle text-primary d-flex align-items-center justify-content-center">
+                @auth
+                <span class="fw-bold">{{ substr(auth()->user()->name ?? 'U', 0, 1) }}</span>
+                @else
+                <i class="ri-user-line"></i>
+                @endauth
               </span>
               <span class="position-absolute border-2 border border-white h-12px w-12px rounded-circle bg-success end-0 bottom-0"></span>
             </span>
             <span>
-              <span class="h6 d-none d-xl-inline-block text-start fw-semibold mb-0">Sophia Johnson</span>
-              <span class="d-none d-xl-block fs-12 text-start text-muted">CEO</span>
+              @auth
+              <span class="h6 d-none d-xl-inline-block text-start fw-semibold mb-0">{{ auth()->user()->name ?? 'User' }}</span>
+              <span class="d-none d-xl-block fs-12 text-start text-muted">
+                @if(auth()->user()->isSuperAdmin())
+                Super Admin
+                @elseif(auth()->user()->isAdmin())
+                Admin
+                @else
+                User
+                @endif
+              </span>
+              @else
+              <span class="h6 d-none d-xl-inline-block text-start fw-semibold mb-0">Guest</span>
+              @endauth
             </span>
           </button>
 
           <div class="dropdown-menu dropdown-menu-end header-language-scrollable" aria-labelledby="accountNavbarDropdown">
-            <div class="dropdown dropstart d-block">
-              <a class="dropdown-item d-block w-100 text-start" href="#!" data-bs-toggle="dropdown" aria-expanded="false">
-                Set status
-              </a>
-              <ul class="dropdown-menu">
-                <li class="dropdown-item">
-                  <span class="h-8px w-8px rounded-pill bg-success me-2"></span>
-                  Available
-                </li>
-                <li class="dropdown-item">
-                  <span class="h-8px w-8px rounded-pill bg-danger me-2"></span>
-                  Busy
-                </li>
-                <li class="dropdown-item">
-                  <span class="h-8px w-8px rounded-pill bg-warning me-2"></span>
-                  Away
-                </li>
-                <li class="dropdown-divider"></li>
-                <li class="dropdown-item">
-                  Reset status
-                </li>
-              </ul>
+            @auth
+            <div class="px-3 py-2 border-bottom">
+              <h6 class="mb-0">{{ auth()->user()->name ?? 'User' }}</h6>
+              <small class="text-muted">{{ auth()->user()->email ?? '' }}</small>
             </div>
 
-            <a class="dropdown-item" href="../pages-profile-overview">Profile</a>
-            <a class="dropdown-item" href="../apps-chat">Messages</a>
-            <a class="dropdown-item" href="../apps-todo">My Task</a>
-
-            <div class="dropdown-divider"></div>
-
-            <a class="dropdown-item" href="#!">
-              <div class="d-flex align-items-center">
-                <div class="flex-shrink-0">
-                  <div class="avatar-item avatar avatar-title text-white bg-primary border-0 fs-12">
-                    SRB
-                  </div>
-                </div>
-                <div class="flex-grow-1 ms-2">
-                  <h6 class="mb-0 lh-1">SRBThemes <span class="badge bg-primary-subtle text-primary rounded-pill text-uppercase ms-1 mb-0 py-1 fs-10">PRO</span></h6>
-                  <span class="card-text text-muted">google.com</span>
-                </div>
-              </div>
+            <a class="dropdown-item" href="{{ route('user.profile.show') }}">
+              <i class="ri-user-line me-2"></i> Profil Saya
             </a>
+            
+            @if(auth()->user()->canAccessMasterData())
+            <a class="dropdown-item" href="{{ route('admin.settings.index') }}">
+              <i class="ri-settings-3-line me-2"></i> Pengaturan
+            </a>
+            @endif
 
             <div class="dropdown-divider"></div>
 
-            <a class="dropdown-item" href="../pages-profile-edit-overview">Settings</a>
-
-            <div class="dropdown-divider"></div>
-
-            <a class="dropdown-item" href="../auth-signin">Sign out</a>
+            <form action="{{ route('logout') }}" method="POST" class="d-inline">
+              @csrf
+              <button type="submit" class="dropdown-item text-danger">
+                <i class="ri-logout-box-r-line me-2"></i> Keluar
+              </button>
+            </form>
+            @else
+            <a class="dropdown-item" href="{{ route('login') }}">
+              <i class="ri-login-box-line me-2"></i> Login
+            </a>
+            @endauth
           </div>
         </div>
       </div>

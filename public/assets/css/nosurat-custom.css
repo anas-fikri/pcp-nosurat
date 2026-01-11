@@ -1,0 +1,640 @@
+/*
+ * NoSurat v4.0 - Custom Styling
+ * Modern, Premium, Professional
+ */
+
+/* ============================================
+   1. CSS Variables & Color Palette
+   ============================================ */
+:root {
+    /* Primary Gradients */
+    --ns-gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --ns-gradient-success: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    --ns-gradient-info: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%);
+    --ns-gradient-warning: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    --ns-gradient-danger: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+    --ns-gradient-dark: linear-gradient(135deg, #434343 0%, #000000 100%);
+    
+    /* Card Colors */
+    --ns-card-bg: rgba(255, 255, 255, 0.95);
+    --ns-card-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+    --ns-card-hover-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+    
+    /* Animation Speeds */
+    --ns-transition-fast: 0.2s ease;
+    --ns-transition-normal: 0.3s ease;
+    --ns-transition-slow: 0.5s ease;
+}
+
+/* ============================================
+   2. Animations
+   ============================================ */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes fadeInRight {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes countUp {
+    from {
+        opacity: 0;
+        transform: scale(0.5);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* ============================================
+   3. Card Enhancements
+   ============================================ */
+.card {
+    border: none;
+    border-radius: 16px;
+    box-shadow: var(--ns-card-shadow);
+    transition: all var(--ns-transition-normal);
+    overflow: hidden;
+    animation: fadeInUp 0.5s ease forwards;
+}
+
+.card:hover {
+    box-shadow: var(--ns-card-hover-shadow);
+    transform: translateY(-5px);
+}
+
+.card-header {
+    background: transparent;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    padding: 1.25rem 1.5rem;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+/* Gradient Stat Cards */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 150px;
+    height: 150px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    transform: translate(30%, -30%);
+}
+
+.stat-card.gradient-primary {
+    background: var(--ns-gradient-primary);
+    color: white;
+}
+
+.stat-card.gradient-success {
+    background: var(--ns-gradient-success);
+    color: white;
+}
+
+.stat-card.gradient-info {
+    background: var(--ns-gradient-info);
+    color: white;
+}
+
+.stat-card.gradient-warning {
+    background: var(--ns-gradient-warning);
+    color: white;
+}
+
+.stat-card .stat-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 16px;
+    font-size: 1.75rem;
+    animation: float 3s ease-in-out infinite;
+}
+
+.stat-card .stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+    animation: countUp 0.8s ease forwards;
+}
+
+.stat-card .stat-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* ============================================
+   4. Button Enhancements
+   ============================================ */
+.btn {
+    border-radius: 10px;
+    padding: 0.625rem 1.25rem;
+    font-weight: 500;
+    transition: all var(--ns-transition-fast);
+    position: relative;
+    overflow: hidden;
+}
+
+.btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.4s, height 0.4s;
+}
+
+.btn:active::after {
+    width: 300px;
+    height: 300px;
+}
+
+.btn-primary {
+    background: var(--ns-gradient-primary);
+    border: none;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+}
+
+.btn-success {
+    background: var(--ns-gradient-success);
+    border: none;
+    box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+}
+
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(17, 153, 142, 0.5);
+}
+
+.btn-soft-primary,
+.btn-soft-success,
+.btn-soft-info,
+.btn-soft-warning {
+    border-radius: 12px;
+    transition: all var(--ns-transition-normal);
+}
+
+.btn-soft-primary:hover,
+.btn-soft-success:hover,
+.btn-soft-info:hover,
+.btn-soft-warning:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+/* Quick Action Buttons */
+.quick-action-btn {
+    border-radius: 16px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all var(--ns-transition-normal);
+    border: 2px solid transparent;
+}
+
+.quick-action-btn:hover {
+    transform: translateY(-5px) scale(1.02);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.quick-action-btn i {
+    transition: transform var(--ns-transition-normal);
+}
+
+.quick-action-btn:hover i {
+    transform: scale(1.2);
+}
+
+/* ============================================
+   5. Table Enhancements
+   ============================================ */
+.table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table thead th {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: none;
+    padding: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    color: #6c757d;
+}
+
+.table tbody tr {
+    transition: all var(--ns-transition-fast);
+}
+
+.table tbody tr:hover {
+    background: rgba(102, 126, 234, 0.05);
+    transform: scale(1.01);
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+}
+
+.table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    border-color: rgba(0, 0, 0, 0.05);
+}
+
+/* ============================================
+   6. Badge Enhancements
+   ============================================ */
+.badge {
+    padding: 0.5em 1em;
+    border-radius: 50px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+.badge-gradient-primary {
+    background: var(--ns-gradient-primary);
+    color: white;
+}
+
+.badge-gradient-success {
+    background: var(--ns-gradient-success);
+    color: white;
+}
+
+.badge-animated {
+    animation: pulse 2s infinite;
+}
+
+/* ============================================
+   7. Avatar Enhancements
+   ============================================ */
+.avatar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all var(--ns-transition-normal);
+}
+
+.avatar:hover {
+    transform: scale(1.1);
+}
+
+.avatar-gradient {
+    background: var(--ns-gradient-primary);
+    color: white;
+}
+
+.avatar-lg {
+    width: 64px;
+    height: 64px;
+    font-size: 1.5rem;
+}
+
+.avatar-md {
+    width: 48px;
+    height: 48px;
+    font-size: 1.25rem;
+}
+
+.avatar-sm {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+}
+
+/* ============================================
+   8. Empty State
+   ============================================ */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    animation: fadeInUp 0.8s ease;
+}
+
+.empty-state-icon {
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 2rem;
+    background: linear-gradient(135deg, #f0f4ff 0%, #e8f4ff 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: float 3s ease-in-out infinite;
+}
+
+.empty-state-icon i {
+    font-size: 3rem;
+    background: var(--ns-gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.empty-state h5 {
+    color: #6c757d;
+    margin-bottom: 1rem;
+}
+
+/* ============================================
+   9. Form Enhancements
+   ============================================ */
+.form-control,
+.form-select {
+    border-radius: 10px;
+    border: 2px solid #e9ecef;
+    padding: 0.75rem 1rem;
+    transition: all var(--ns-transition-fast);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+}
+
+.form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 0.5rem;
+}
+
+/* ============================================
+   10. Page Title & Breadcrumb
+   ============================================ */
+.page-title-box {
+    animation: slideInDown 0.5s ease;
+}
+
+.breadcrumb {
+    background: transparent;
+    padding: 0;
+}
+
+.breadcrumb-item a {
+    color: #667eea;
+    text-decoration: none;
+    transition: color var(--ns-transition-fast);
+}
+
+.breadcrumb-item a:hover {
+    color: #764ba2;
+}
+
+/* ============================================
+   11. Sidebar Enhancements
+   ============================================ */
+.sidebar-menu .active {
+    background: var(--ns-gradient-primary) !important;
+    border-radius: 10px;
+    color: white !important;
+}
+
+.sidebar-menu li a {
+    border-radius: 10px;
+    transition: all var(--ns-transition-fast);
+    margin: 2px 0;
+}
+
+.sidebar-menu li a:hover {
+    background: rgba(102, 126, 234, 0.1);
+    padding-left: 1.5rem;
+}
+
+/* ============================================
+   12. Alert Enhancements
+   ============================================ */
+.alert {
+    border: none;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    animation: slideInDown 0.4s ease;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, rgba(17, 153, 142, 0.1) 0%, rgba(56, 239, 125, 0.1) 100%);
+    border-left: 4px solid #11998e;
+}
+
+.alert-danger {
+    background: linear-gradient(135deg, rgba(235, 51, 73, 0.1) 0%, rgba(244, 92, 67, 0.1) 100%);
+    border-left: 4px solid #eb3349;
+}
+
+.alert-info {
+    background: linear-gradient(135deg, rgba(33, 147, 176, 0.1) 0%, rgba(109, 213, 237, 0.1) 100%);
+    border-left: 4px solid #2193b0;
+}
+
+/* ============================================
+   13. Login Page Animations
+   ============================================ */
+.auth-page {
+    animation: fadeInUp 0.8s ease;
+}
+
+.auth-page .card {
+    animation: fadeInUp 0.8s ease 0.2s backwards;
+}
+
+.auth-page .form-control {
+    animation: fadeInLeft 0.5s ease backwards;
+}
+
+.auth-page .form-control:nth-child(1) { animation-delay: 0.3s; }
+.auth-page .form-control:nth-child(2) { animation-delay: 0.4s; }
+.auth-page .form-control:nth-child(3) { animation-delay: 0.5s; }
+
+.auth-page .btn-primary {
+    animation: fadeInUp 0.5s ease 0.6s backwards;
+}
+
+.auth-page .feature-list li {
+    animation: fadeInLeft 0.5s ease backwards;
+}
+
+.auth-page .feature-list li:nth-child(1) { animation-delay: 0.4s; }
+.auth-page .feature-list li:nth-child(2) { animation-delay: 0.5s; }
+.auth-page .feature-list li:nth-child(3) { animation-delay: 0.6s; }
+.auth-page .feature-list li:nth-child(4) { animation-delay: 0.7s; }
+
+/* Logo animation */
+.auth-page .logo-section {
+    animation: float 4s ease-in-out infinite;
+}
+
+/* ============================================
+   14. Staggered Animations for Lists
+   ============================================ */
+.row > [class*="col-"]:nth-child(1) { animation-delay: 0.1s; }
+.row > [class*="col-"]:nth-child(2) { animation-delay: 0.2s; }
+.row > [class*="col-"]:nth-child(3) { animation-delay: 0.3s; }
+.row > [class*="col-"]:nth-child(4) { animation-delay: 0.4s; }
+.row > [class*="col-"]:nth-child(5) { animation-delay: 0.5s; }
+.row > [class*="col-"]:nth-child(6) { animation-delay: 0.6s; }
+
+/* ============================================
+   15. Responsive Adjustments
+   ============================================ */
+@media (max-width: 768px) {
+    .stat-card .stat-value {
+        font-size: 1.75rem;
+    }
+    
+    .card {
+        border-radius: 12px;
+    }
+    
+    .btn {
+        border-radius: 8px;
+    }
+}
+
+/* ============================================
+   16. Glassmorphism (Optional)
+   ============================================ */
+.glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.glass-dark {
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+/* ============================================
+   17. Loading Skeleton
+   ============================================ */
+.skeleton {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 4px;
+}
+
+/* ============================================
+   18. Tooltip Custom
+   ============================================ */
+.tooltip-inner {
+    background: var(--ns-gradient-dark);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+}
+
+/* ============================================
+   19. Scrollbar Styling
+   ============================================ */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+}

@@ -1,6 +1,5 @@
     </div>
 </main>
-@include('partials.switcher') 
 
 @include('partials.scroll-to-top') 
 

@@ -1,0 +1,130 @@
+@extends('partials.layouts.master')
+
+@section('title', 'Daftar Surat | NoSurat v4.0')
+@section('sub-title', 'Daftar Surat')
+@section('pagetitle', 'Daftar Surat')
+
+@section('content')
+<div class="letters-index">
+    {{-- Filters --}}
+    <div class="card mb-4">
+        <div class="card-body">
+            <form action="{{ route('user.letters.index') }}" method="GET" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">Semua Status</option>
+                        <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
+                        <option value="pending_approval" {{ request('status') == 'pending_approval' ? 'selected' : '' }}>Menunggu Persetujuan</option>
+                        <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Disetujui</option>
+                        <option value="signed" {{ request('status') == 'signed' ? 'selected' : '' }}>Ditandatangani</option>
+                        <option value="sent" {{ request('status') == 'sent' ? 'selected' : '' }}>Terkirim</option>
+                        <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Jenis Surat</label>
+                    <select name="letter_type_id" class="form-select">
+                        <option value="">Semua Jenis</option>
+                        @foreach($letterTypes as $type)
+                        <option value="{{ $type->id }}" {{ request('letter_type_id') == $type->id ? 'selected' : '' }}>
+                            {{ $type->name }} ({{ $type->code }})
+                        </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="ri-filter-line me-1"></i> Filter
+                    </button>
+                    <a href="{{ route('user.letters.index') }}" class="btn btn-outline-secondary">Reset</a>
+                </div>
+                <div class="col-md-3 text-end">
+                    <a href="{{ route('user.letters.create') }}" class="btn btn-success">
+                        <i class="ri-add-line me-1"></i> Buat Surat Baru
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Letters Table --}}
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Nomor Surat</th>
+                            <th>Perihal</th>
+                            <th>Jenis</th>
+                            <th>Departemen</th>
+                            <th>Status</th>
+                            <th>Tanggal</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($letters as $letter)
+                        <tr>
+                            <td>
+                                <a href="{{ route('user.letters.show', $letter) }}" class="text-primary fw-medium">
+                                    {{ $letter->number ?? $letter->nomor ?? '-' }}
+                                </a>
+                            </td>
+                            <td>{{ Str::limit($letter->subject ?? $letter->perihal ?? '-', 50) }}</td>
+                            <td>
+                                <span class="badge" style="background-color: {{ $letter->letterType->color ?? '#6c757d' }}">
+                                    {{ $letter->letterType->code ?? '-' }}
+                                </span>
+                            </td>
+                            <td>{{ $letter->department->name ?? '-' }}</td>
+                            <td>
+                                <span class="badge {{ $letter->status_badge_class ?? 'bg-secondary' }}">
+                                    {{ ucfirst(str_replace('_', ' ', $letter->status ?? 'draft')) }}
+                                </span>
+                            </td>
+                            <td>{{ $letter->letter_date ? $letter->letter_date->format('d/m/Y') : ($letter->tanggal ?? '-') }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ route('user.letters.show', $letter) }}" class="btn btn-outline-primary" title="Lihat">
+                                        <i class="ri-eye-line"></i>
+                                    </a>
+                                    @if($letter->isDraft())
+                                    <a href="{{ route('user.letters.edit', $letter) }}" class="btn btn-outline-warning" title="Edit">
+                                        <i class="ri-pencil-line"></i>
+                                    </a>
+                                    <form action="{{ route('user.letters.destroy', $letter) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus surat ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-outline-danger" title="Hapus">
+                                            <i class="ri-delete-bin-line"></i>
+                                        </button>
+                                    </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="ri-file-text-line fs-1 text-muted d-block mb-3"></i>
+                                <h5 class="text-muted">Belum ada surat</h5>
+                                <a href="{{ route('user.letters.create') }}" class="btn btn-primary mt-2">
+                                    <i class="ri-add-line me-1"></i> Buat Surat Pertama
+                                </a>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if($letters->hasPages())
+        <div class="card-footer">
+            {{ $letters->links() }}
+        </div>
+        @endif
+    </div>
+</div>
+@endsection

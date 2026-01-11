@@ -11,7 +11,10 @@
     <meta name="keywords"
         content="Herozi bootstrap dashboard, bootstrap, bootstrap 5, html dashboard, web dashboard, admin themes, web design, figma, web development, fullcalendar, datatables, free templates, free admin themes, bootstrap theme, bootstrap template, bootstrap dashboard, bootstrap dark mode, bootstrap button, frontend dashboard, responsive bootstrap theme">
     <meta content="SRBThemes" name="author">
-    <link rel="shortcut icon" href="{{ asset('assets/images/Favicon.png') }}">">
+    @php
+        $faviconUrl = getLogoUrl('favicon');
+    @endphp
+    <link rel="shortcut icon" href="{{ $faviconUrl ?? asset('assets/images/Favicon.png') }}">
 
     <meta property="og:locale" content="en_US">
     <meta property="og:type" content="article">

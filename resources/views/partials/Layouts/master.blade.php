@@ -10,7 +10,7 @@
     <meta name="keywords"
         content="Herozi bootstrap dashboard, bootstrap, bootstrap 5, html dashboard, web dashboard, admin themes, web design, figma, web development, fullcalendar, datatables, free templates, free admin themes, bootstrap theme, bootstrap template, bootstrap dashboard, bootstrap dark mode, bootstrap button, frontend dashboard, responsive bootstrap theme">
     <meta content="SRBThemes" name="author">
-    <link rel="shortcut icon" href="{{ asset('assets/images/Favicon.png') }}">">
+    <link rel="shortcut icon" href="{{ getLogoUrl('favicon') ?? asset('assets/images/Favicon.png') }}">
 
     <meta property="og:locale" content="en_US">
     <meta property="og:type" content="article">
@@ -20,9 +20,21 @@
     <meta property="og:url" content="https://themeforest.net/user/srbthemes/portfolio">
     <meta property="og:site_name" content="Herozi by SRBThemes">
 
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
     @include('partials.datatable-css')
     @yield('css')
     @include('partials.head-css')
+    
+    <!-- NoSurat Custom Styling -->
+    <link rel="stylesheet" href="{{ asset('assets/css/nosurat-custom.css') }}">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
 </head>
 
 <body>
