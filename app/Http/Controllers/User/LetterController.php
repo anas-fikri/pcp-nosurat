@@ -123,6 +123,7 @@ class LetterController extends Controller
             'priority' => $validated['priority'],
             'status' => 'draft', // Temporary status
             'management_code' => $numberData['management_code'],
+            'sequential_number' => $numberData['sequential_number'],
         ]);
 
         // Determine final status & Create Workflow
