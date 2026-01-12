@@ -12,6 +12,7 @@ services:
     command: >
       sh -c "git config --global --add safe.directory /var/www &&
              composer install &&
+             chmod -R 777 storage bootstrap/cache &&
              php-fpm"
     networks:
       - nomer-surat-network
