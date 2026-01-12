@@ -39,9 +39,15 @@
                     </button>
                     <a href="{{ route('user.letters.index') }}" class="btn btn-outline-secondary">Reset</a>
                 </div>
-                <div class="col-md-3 text-end">
+                <div class="col-md-3 text-end d-flex justify-content-end gap-2">
+                    <a href="{{ route('admin.letters.import.index') }}" class="btn btn-outline-success">
+                        <i class="ri-file-excel-2-line me-1"></i> Import Excel
+                    </a>
+                    <a href="{{ route('admin.reports.export', ['scope' => 'imported']) }}" class="btn btn-outline-success">
+                        <i class="ri-download-line me-1"></i> Export Excel
+                    </a>
                     <a href="{{ route('user.letters.create') }}" class="btn btn-success">
-                        <i class="ri-add-line me-1"></i> Buat Surat Baru
+                        <i class="ri-add-line me-1"></i> Buat Surat
                     </a>
                 </div>
             </form>
