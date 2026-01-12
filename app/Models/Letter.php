@@ -41,6 +41,11 @@ class Letter extends Model
         'template_used',
         'approved_by',
         'approved_at',
+        'is_imported',
+        'sequential_number',
+        'letter_number', 
+        'to_name',
+        'to_address',
     ];
 
     protected $casts = [

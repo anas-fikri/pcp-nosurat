@@ -50,9 +50,35 @@ Route::middleware(['auth'])->group(function () {
             Route::resource('departments', Admin\DepartmentController::class);
             Route::resource('branches', Admin\BranchController::class);
             Route::resource('letter-types', Admin\LetterTypeController::class);
+            Route::resource('positions', Admin\PositionController::class)->except(['create', 'show']);
             
             // User Management
             Route::resource('users', Admin\UserManagementController::class)->except(['create', 'show']);
+
+            // Reports
+            Route::prefix('reports')->name('reports.')->group(function () {
+                Route::get('/', [Admin\ReportController::class, 'index'])->name('index');
+                Route::get('/export', [Admin\ReportController::class, 'export'])->name('export');
+            });
+
+            // Chatbot Q&A Management
+            Route::prefix('chatbot')->name('chatbot.')->group(function () {
+                Route::get('/', [Admin\ChatbotController::class, 'index'])->name('index');
+                Route::post('/', [Admin\ChatbotController::class, 'store'])->name('store');
+                Route::get('/logs', [Admin\ChatbotController::class, 'logs'])->name('logs');
+                Route::get('/settings', [Admin\ChatbotController::class, 'settings'])->name('settings');
+                Route::put('/settings', [Admin\ChatbotController::class, 'updateSettings'])->name('settings.update');
+                Route::get('/{chatbot}/edit', [Admin\ChatbotController::class, 'edit'])->name('edit');
+                Route::put('/{chatbot}', [Admin\ChatbotController::class, 'update'])->name('update');
+                Route::delete('/{chatbot}', [Admin\ChatbotController::class, 'destroy'])->name('destroy');
+            });
+
+            // Letter Import
+            Route::prefix('letters/import')->name('letters.import.')->group(function () {
+                Route::get('/', [Admin\LetterImportController::class, 'index'])->name('index');
+                Route::post('/preview', [Admin\LetterImportController::class, 'preview'])->name('preview');
+                Route::post('/store', [Admin\LetterImportController::class, 'store'])->name('store');
+            });
 
             // Settings
             Route::prefix('settings')->name('settings.')->group(function () {

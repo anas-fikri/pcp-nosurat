@@ -1,8 +1,7 @@
 {{-- NoSurat v4.0 Sidebar Menu --}}
 <ul class="main-menu" id="all-menu-items" role="menu">
     
-    {{-- ====== USER SECTION ====== --}}
-    <li class="menu-title" role="presentation">Surat</li>
+
     
     {{-- Dashboard --}}
     <li class="slide">
@@ -74,7 +73,7 @@
         
         {{-- Master Data Menu --}}
         <li class="slide">
-            <a href="#!" class="side-menu__item {{ request()->routeIs('admin.organizations.*') || request()->routeIs('admin.departments.*') || request()->routeIs('admin.branches.*') || request()->routeIs('admin.letter-types.*') ? 'active open' : '' }}" role="menuitem">
+            <a href="#!" class="side-menu__item {{ request()->routeIs('admin.organizations.*') || request()->routeIs('admin.departments.*') || request()->routeIs('admin.branches.*') || request()->routeIs('admin.letter-types.*') || request()->routeIs('admin.positions.*') ? 'active open' : '' }}" role="menuitem">
                 <span class="side_menu_icon"><i class="ri-database-2-line"></i></span>
                 <span class="side-menu__label">Master Data</span>
                 <i class="ri-arrow-down-s-line side-menu__angle"></i>
@@ -96,11 +95,32 @@
                     </a>
                 </li>
                 <li class="slide">
+                    <a href="{{ route('admin.positions.index') }}" class="side-menu__item {{ request()->routeIs('admin.positions.*') ? 'active' : '' }}" role="menuitem">
+                        <i class="ri-user-star-line me-2"></i> Jabatan
+                    </a>
+                </li>
+                <li class="slide">
                     <a href="{{ route('admin.letter-types.index') }}" class="side-menu__item {{ request()->routeIs('admin.letter-types.*') ? 'active' : '' }}" role="menuitem">
                         <i class="ri-file-list-3-line me-2"></i> Jenis Surat
                     </a>
                 </li>
             </ul>
+        </li>
+        
+        {{-- Reports --}}
+        <li class="slide">
+            <a href="{{ route('admin.reports.index') }}" class="side-menu__item {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" role="menuitem">
+                <span class="side_menu_icon"><i class="ri-bar-chart-box-line"></i></span>
+                <span class="side-menu__label">Laporan</span>
+            </a>
+        </li>
+        
+        {{-- Chatbot Q&A --}}
+        <li class="slide">
+            <a href="{{ route('admin.chatbot.index') }}" class="side-menu__item {{ request()->routeIs('admin.chatbot.*') ? 'active' : '' }}" role="menuitem">
+                <span class="side_menu_icon"><i class="ri-robot-2-line"></i></span>
+                <span class="side-menu__label">Chatbot Q&A</span>
+            </a>
         </li>
         
         {{-- Settings (with submenu) --}}

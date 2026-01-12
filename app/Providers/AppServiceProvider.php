@@ -3,9 +3,21 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
+use App\Models\Letter;
+use App\Models\User;
+use App\Policies\LetterPolicy;
+use App\Policies\AdminPolicy;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * The policy mappings for the application.
+     */
+    protected $policies = [
+        Letter::class => LetterPolicy::class,
+    ];
+
     /**
      * Register any application services.
      */
@@ -19,6 +31,47 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Register Letter Policy
+        Gate::policy(Letter::class, LetterPolicy::class);
+
+        // Gate for accessing master data (admin only)
+        Gate::define('access-master-data', function (User $user) {
+            return $user->is_admin || $user->is_super_admin;
+        });
+
+        // Gate for managing organization
+        Gate::define('manage-organization', function (User $user, $organization = null) {
+            if ($user->is_super_admin) return true;
+            if ($user->is_admin && (!$organization || $user->organization_id === $organization->id)) return true;
+            return false;
+        });
+
+        // Gate for creating letters
+        Gate::define('create-letter', function (User $user, $department = null) {
+            if (!$user->is_active) return false;
+            if ($department && $user->department_id !== $department->id) return false;
+            return true;
+        });
+
+        // Gate for approving letters
+        Gate::define('approve-letter', function (User $user, Letter $letter) {
+            if ($user->organization_id !== $letter->organization_id) return false;
+            if (!$user->is_admin && $user->department_id !== $letter->department_id) return false;
+            if ($user->position) {
+                return $user->position->hierarchy_level <= 5;
+            }
+            return $user->is_admin || $user->is_super_admin;
+        });
+
+        // Gate for viewing reports
+        Gate::define('view-reports', function (User $user) {
+            return $user->is_admin || $user->is_super_admin;
+        });
+
+        // Gate for exporting data
+        Gate::define('export-data', function (User $user) {
+            return $user->is_admin || $user->is_super_admin;
+        });
     }
 }
+
