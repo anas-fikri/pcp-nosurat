@@ -9,6 +9,10 @@ services:
     working_dir: /var/www
     volumes:
       - ./:/var/www
+    command: >
+      sh -c "git config --global --add safe.directory /var/www &&
+             composer install &&
+             php-fpm"
     networks:
       - nomer-surat-network
 
