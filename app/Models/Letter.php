@@ -59,6 +59,7 @@ class Letter extends Model
         'due_date' => 'date',
         'signed_at' => 'datetime',
         'sent_at' => 'datetime',
+        'approved_at' => 'datetime',
     ];
 
     /**
