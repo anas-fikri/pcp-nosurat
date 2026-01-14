@@ -130,7 +130,7 @@ class LetterController extends Controller
         ]);
 
         // Verify user has access to selected organization
-        $userOrganizations = $user->organizations()->pluck('id')->toArray();
+        $userOrganizations = $user->organizations()->pluck('organizations.id')->toArray();
         if (empty($userOrganizations)) {
             $userOrganizations = [$user->organization_id];
         }
