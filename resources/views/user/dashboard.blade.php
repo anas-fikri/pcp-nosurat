@@ -176,31 +176,37 @@
                                 @forelse($recentLetters ?? [] as $letter)
                                 <tr>
                                     <td>
-                                        <span class="letter-number-badge">{{ $letter->letter_number ?? '-' }}</span>
+                                        <span class="letter-number-badge">{{ $letter->number ?? $letter->letter_number ?? '-' }}</span>
                                     </td>
                                     <td>
                                         <div class="fw-medium">{{ Str::limit($letter->subject, 40) }}</div>
-                                        <small class="text-muted">{{ $letter->creator->name ?? 'N/A' }}</small>
+                                        <small class="text-muted">{{ $letter->fromUser ? $letter->fromUser->name : ($letter->user ?? 'N/A') }}</small>
                                     </td>
                                     <td>
                                         <span class="badge" style="background: {{ $letter->letterType->color ?? '#6c757d' }}20; color: {{ $letter->letterType->color ?? '#6c757d' }}">
-                                            {{ $letter->letterType->code ?? '-' }}
+                                            {{ $letter->letterType->code ?? $letter->jenis ?? '-' }}
                                         </span>
                                     </td>
                                     <td>
                                         @php
-                                            $statusClass = match($letter->status ?? 'draft') {
+                                            $statusClass = match($letter->status ?? 'non active') {
+                                                'active' => 'status-approved',
+                                                'approved' => 'status-approved',
                                                 'draft' => 'status-draft',
                                                 'pending' => 'status-pending',
-                                                'approved' => 'status-approved',
+                                                'pending_approval' => 'status-pending',
                                                 'rejected' => 'status-rejected',
+                                                'non active' => 'status-rejected',
                                                 default => 'bg-secondary-subtle text-secondary'
                                             };
-                                            $statusLabel = match($letter->status ?? 'draft') {
-                                                'draft' => 'Tidak Aktif',
-                                                'pending' => 'Tidak Aktif',
+                                            $statusLabel = match($letter->status ?? 'non active') {
+                                                'active' => 'Aktif',
                                                 'approved' => 'Aktif',
-                                                'rejected' => 'Tidak Aktif',
+                                                'draft' => 'Draft',
+                                                'pending' => 'Menunggu',
+                                                'pending_approval' => 'Menunggu',
+                                                'rejected' => 'Ditolak',
+                                                'non active' => 'Tidak Aktif',
                                                 default => 'Tidak Aktif'
                                             };
                                         @endphp
