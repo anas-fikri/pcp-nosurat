@@ -73,7 +73,7 @@
     
     <div class="row g-4 mb-4">
         <!-- Total Surat -->
-        <div class="col-lg-3 col-md-6">
+        <div class="col-lg-4 col-md-6">
             <div class="stat-card primary">
                 <i class="ri-file-text-line stat-icon"></i>
                 <div class="stat-value">{{ $stats['total'] ?? 0 }}</div>
@@ -82,7 +82,7 @@
         </div>
         
         <!-- Bulan Ini -->
-        <div class="col-lg-3 col-md-6">
+        <div class="col-lg-4 col-md-6">
             <div class="stat-card success">
                 <i class="ri-calendar-check-line stat-icon"></i>
                 <div class="stat-value">{{ $stats['this_month'] ?? 0 }}</div>
@@ -90,21 +90,12 @@
             </div>
         </div>
         
-        <!-- Menunggu Persetujuan -->
-        <div class="col-lg-3 col-md-6">
-            <div class="stat-card warning">
-                <i class="ri-time-line stat-icon"></i>
-                <div class="stat-value">{{ $stats['pending'] ?? 0 }}</div>
-                <div class="stat-label mt-2">Menunggu Persetujuan</div>
-            </div>
-        </div>
-        
-        <!-- Disetujui -->
-        <div class="col-lg-3 col-md-6">
+        <!-- Aktif -->
+        <div class="col-lg-4 col-md-6">
             <div class="stat-card info">
                 <i class="ri-checkbox-circle-line stat-icon"></i>
-                <div class="stat-value">{{ $stats['approved'] ?? 0 }}</div>
-                <div class="stat-label mt-2">Disetujui</div>
+                <div class="stat-value">{{ $stats['active'] ?? 0 }}</div>
+                <div class="stat-label mt-2">Aktif</div>
             </div>
         </div>
     </div>
@@ -206,11 +197,11 @@
                                                 default => 'bg-secondary-subtle text-secondary'
                                             };
                                             $statusLabel = match($letter->status ?? 'draft') {
-                                                'draft' => 'Draft',
-                                                'pending' => 'Pending',
-                                                'approved' => 'Disetujui',
-                                                'rejected' => 'Ditolak',
-                                                default => ucfirst($letter->status ?? 'Draft')
+                                                'draft' => 'Tidak Aktif',
+                                                'pending' => 'Tidak Aktif',
+                                                'approved' => 'Aktif',
+                                                'rejected' => 'Tidak Aktif',
+                                                default => 'Tidak Aktif'
                                             };
                                         @endphp
                                         <span class="status-badge {{ $statusClass }}">{{ $statusLabel }}</span>
@@ -241,8 +232,7 @@
             </div>
         </div>
     </div>
-    
-    @include('partials.bottom-wrapper')
+
 @endsection
 
 @section('js')
@@ -269,31 +259,24 @@
                     data: monthlyData
                 }],
                 chart: {
-                    type: 'area',
+                    type: 'bar',
                     height: 320,
                     toolbar: { show: false },
-                    sparkline: { enabled: false }
+                    zoom: { enabled: false }
                 },
-                colors: ['#667eea'],
-                fill: {
-                    type: 'gradient',
-                    gradient: {
-                        shadeIntensity: 1,
-                        type: 'vertical',
-                        opacityFrom: 0.7,
-                        opacityTo: 0.1,
-                        stops: [0, 100]
+                plotOptions: {
+                    bar: {
+                        borderRadius: 4,
+                        columnWidth: '60%',
                     }
                 },
-                stroke: {
-                    curve: 'smooth',
-                    width: 3
-                },
+                colors: ['#667eea'],
                 dataLabels: { enabled: false },
                 xaxis: {
                     categories: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
                     axisBorder: { show: false },
-                    axisTicks: { show: false }
+                    axisTicks: { show: false },
+                    tickAmount: 12
                 },
                 yaxis: {
                     min: 0,

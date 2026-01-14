@@ -16,8 +16,7 @@ class BranchController extends Controller
     {
         $user = auth()->user();
         
-        $branches = Branch::with(['organization', 'manager'])
-            ->withCount(['users', 'letters'])
+        $branches = Branch::with(['organization'])
             ->when(!$user->isSuperAdmin(), function ($query) use ($user) {
                 return $query->where('organization_id', $user->organization_id);
             })

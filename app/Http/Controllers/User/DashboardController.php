@@ -22,8 +22,7 @@ class DashboardController extends Controller
                 ->whereMonth('letter_date', now()->month)
                 ->whereYear('letter_date', now()->year)
                 ->count(),
-            'pending' => DB::table('nosurat')->where('status', 'non active')->count(),
-            'approved' => DB::table('nosurat')->where('status', 'active')->count(),
+            'active' => DB::table('nosurat')->where('status', 'active')->count(),
         ];
         
         // Get monthly stats for current year from legacy table

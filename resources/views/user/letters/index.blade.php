@@ -134,3 +134,48 @@
     </div>
 </div>
 @endsection
+
+@section('js')
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    @if(session('success'))
+    Swal.fire({
+        icon: 'success',
+        title: 'Berhasil!',
+        html: '<div style="font-size: 16px;">{{ session('success') }}</div>',
+        showConfirmButton: true,
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#667eea',
+        timer: 5000,
+        timerProgressBar: true,
+        background: '#fff',
+        customClass: {
+            popup: 'animate__animated animate__fadeInDown',
+            title: 'text-gradient'
+        },
+        didOpen: (toast) => {
+            toast.addEventListener('mouseenter', Swal.stopTimer)
+            toast.addEventListener('mouseleave', Swal.resumeTimer)
+        }
+    });
+    @endif
+
+    @if(session('error'))
+    Swal.fire({
+        icon: 'error',
+        title: 'Oops...',
+        text: '{{ session('error') }}',
+        confirmButtonColor: '#dc3545'
+    });
+    @endif
+});
+</script>
+<style>
+.text-gradient {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+</style>
+@endsection
