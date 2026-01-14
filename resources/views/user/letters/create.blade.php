@@ -34,11 +34,27 @@
                                 @enderror
                             </div>
 
+                            {{-- Department --}}
+                            <div class="col-md-6">
+                                <label class="form-label">Departemen <span class="text-danger">*</span></label>
+                                <select name="department_id" id="department_id" class="form-select @error('department_id') is-invalid @enderror" required>
+                                    <option value="">-- Pilih Departemen --</option>
+                                    @foreach($departments as $dept)
+                                    <option value="{{ $dept->id }}" data-code="{{ $dept->code }}" {{ old('department_id', auth()->user()->department_id) == $dept->id ? 'selected' : '' }}>
+                                        {{ $dept->name }} ({{ $dept->code }})
+                                    </option>
+                                    @endforeach
+                                </select>
+                                @error('department_id')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
                             {{-- Branch --}}
                             <div class="col-md-6">
                                 <label class="form-label">Cabang <span class="text-danger">*</span></label>
                                 <select name="branch_id" id="branch_id" class="form-select @error('branch_id') is-invalid @enderror" required>
-                                    <option value="">Pilih Cabang</option>
+                                    <option value="">-- Pilih Cabang --</option>
                                     @foreach($branches as $branch)
                                     <option value="{{ $branch->id }}" data-code="{{ $branch->code }}" {{ old('branch_id', auth()->user()->branch_id) == $branch->id ? 'selected' : '' }}>
                                         {{ $branch->name }} ({{ $branch->code }})
@@ -46,6 +62,22 @@
                                     @endforeach
                                 </select>
                                 @error('branch_id')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            {{-- Yang Menyetujui (From Approvers) --}}
+                            <div class="col-md-6">
+                                <label class="form-label">Yang Menyetujui <span class="text-danger">*</span></label>
+                                <select name="approver_id" id="approver_id" class="form-select @error('approver_id') is-invalid @enderror" required>
+                                    <option value="">-- Pilih Yang Menyetujui --</option>
+                                    @foreach($approvers as $approver)
+                                    <option value="{{ $approver->id }}" {{ old('approver_id') == $approver->id ? 'selected' : '' }}>
+                                        {{ $approver->name }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                                @error('approver_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
@@ -59,61 +91,56 @@
                                 @enderror
                             </div>
 
-                            {{-- Priority --}}
+                            {{-- Dari (Pembuat Surat from Users) --}}
                             <div class="col-md-6">
-                                <label class="form-label">Prioritas <span class="text-danger">*</span></label>
-                                <select name="priority" class="form-select @error('priority') is-invalid @enderror" required>
-                                    <option value="low" {{ old('priority') == 'low' ? 'selected' : '' }}>Rendah</option>
-                                    <option value="normal" {{ old('priority', 'normal') == 'normal' ? 'selected' : '' }}>Normal</option>
-                                    <option value="high" {{ old('priority') == 'high' ? 'selected' : '' }}>Tinggi</option>
-                                    <option value="urgent" {{ old('priority') == 'urgent' ? 'selected' : '' }}>Mendesak</option>
+                                <label class="form-label">Dari <span class="text-danger">*</span></label>
+                                <select name="from_user_id" id="from_user_id" class="form-select @error('from_user_id') is-invalid @enderror" required>
+                                    <option value="">-- Pilih Pembuat Surat --</option>
+                                    @foreach($users as $u)
+                                    <option value="{{ $u->id }}" {{ old('from_user_id', auth()->user()->id) == $u->id ? 'selected' : '' }}>
+                                        {{ $u->name }}
+                                    </option>
+                                    @endforeach
                                 </select>
-                                @error('priority')
+                                @error('from_user_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
 
-                            {{-- Subject --}}
-                            <div class="col-12">
-                                <label class="form-label">Perihal/Subject <span class="text-danger">*</span></label>
-                                <input type="text" name="subject" class="form-control @error('subject') is-invalid @enderror" value="{{ old('subject') }}" placeholder="Masukkan perihal surat" required>
-                                @error('subject')
+                            {{-- Jabatan --}}
+                            <div class="col-md-6">
+                                <label class="form-label">Jabatan <span class="text-danger">*</span></label>
+                                <select name="position_id" id="position_id" class="form-select @error('position_id') is-invalid @enderror" required>
+                                    <option value="">-- Pilih Jabatan --</option>
+                                    @foreach($positions as $position)
+                                    <option value="{{ $position->id }}" {{ old('position_id') == $position->id ? 'selected' : '' }}>
+                                        {{ $position->name }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                                @error('position_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
 
-                            {{-- Content --}}
-                            <div class="col-12">
-                                <label class="form-label">Isi Surat <span class="text-danger">*</span></label>
-                                <textarea name="content" class="form-control @error('content') is-invalid @enderror" rows="10" placeholder="Masukkan isi surat..." required>{{ old('content') }}</textarea>
-                                @error('content')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-                            {{-- To Recipients --}}
-                            <div class="col-12">
-                                <label class="form-label">Kepada (Penerima) <span class="text-danger">*</span></label>
-                                <input type="text" name="to_recipients[]" class="form-control @error('to_recipients') is-invalid @enderror" value="{{ old('to_recipients.0') }}" placeholder="Nama penerima surat" required>
+                            {{-- Kepada --}}
+                            <div class="col-md-6">
+                                <label class="form-label">Kepada <span class="text-danger">*</span></label>
+                                <input type="text" name="to_recipients[]" class="form-control @error('to_recipients') is-invalid @enderror" value="{{ old('to_recipients.0') }}" placeholder="Nama penerima atau instansi tujuan" required>
                                 @error('to_recipients')
                                 <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
-                                <small class="text-muted">Pisahkan dengan koma jika lebih dari satu penerima</small>
+                                <small class="text-muted">Masukkan nama lengkap pihak yang dituju</small>
                             </div>
 
-                            {{-- CC Recipients --}}
+                            {{-- Subject / Perihal --}}
                             <div class="col-12">
-                                <label class="form-label">Tembusan (CC)</label>
-                                <input type="text" name="cc_recipients[]" class="form-control" value="{{ old('cc_recipients.0') }}" placeholder="Nama penerima tembusan (opsional)">
-                            </div>
-
-                            {{-- Due Date --}}
-                            <div class="col-md-6">
-                                <label class="form-label">Batas Waktu Balas (Opsional)</label>
-                                <input type="date" name="due_date" class="form-control @error('due_date') is-invalid @enderror" value="{{ old('due_date') }}">
-                                @error('due_date')
+                                <label class="form-label">Perihal <span class="text-danger">*</span></label>
+                                <textarea name="subject" class="form-control @error('subject') is-invalid @enderror" rows="3" placeholder="Masukkan perihal surat dengan jelas dan detail..." required>{{ old('subject') }}</textarea>
+                                @error('subject')
                                 <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                                <small class="text-muted">Jelaskan maksud dan tujuan surat dengan detail</small>
                             </div>
                         </div>
                     </div>
@@ -122,21 +149,6 @@
 
             {{-- Sidebar --}}
             <div class="col-lg-4">
-                {{-- Letter Number Preview --}}
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Preview Nomor Surat</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="alert alert-info mb-0" id="number-preview">
-                            <small class="text-muted d-block mb-1">Nomor surat akan terisi otomatis:</small>
-                            <code class="fs-6" id="preview-number">XXXXX/XXX/XXX/XXX/XXX/X/XXXX</code>
-                        </div>
-                        <button type="button" class="btn btn-outline-primary btn-sm mt-3 w-100" id="refresh-preview">
-                            <i class="ri-refresh-line me-1"></i> Refresh Preview
-                        </button>
-                    </div>
-                </div>
 
                 {{-- Submit Actions --}}
                 <div class="card">
@@ -149,7 +161,7 @@
                                 <i class="ri-draft-line me-1"></i> Simpan sebagai Draft
                             </button>
                             <button type="submit" name="status" value="pending_approval" class="btn btn-primary">
-                                <i class="ri-send-plane-line me-1"></i> Kirim untuk Persetujuan
+                                <i class="ri-send-plane-line me-1"></i> Kirim
                             </button>
                         </div>
                         <hr>

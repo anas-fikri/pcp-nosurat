@@ -52,8 +52,18 @@ class OrganizationController extends Controller
             'full_name' => 'required|string|max:255',
             'address' => 'nullable|string',
             'phone' => 'nullable|string|max:50',
-            'email' => 'nullable|email|max:100',
+            'email' => 'nullable|email:rfc,dns|max:100',
             'management_code' => 'required|string|size:3|unique:organizations',
+        ], [
+            'code.required' => 'Kode organisasi wajib diisi.',
+            'code.size' => 'Kode organisasi harus 3 karakter.',
+            'code.unique' => 'Kode organisasi sudah digunakan.',
+            'short_name.required' => 'Nama singkat wajib diisi.',
+            'full_name.required' => 'Nama lengkap wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'management_code.required' => 'Kode manajemen wajib diisi.',
+            'management_code.size' => 'Kode manajemen harus 3 karakter.',
+            'management_code.unique' => 'Kode manajemen sudah digunakan.',
         ]);
 
         $validated['code'] = strtoupper($validated['code']);

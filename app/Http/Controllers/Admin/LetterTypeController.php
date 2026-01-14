@@ -50,7 +50,7 @@ class LetterTypeController extends Controller
             'code' => 'required|string|size:3',
             'name' => 'required|string|max:100',
             'description' => 'nullable|string',
-            'management_code' => 'required|string|size:3|unique:letter_types',
+            'management_code' => 'required|string|size:3|unique:tipe_surat',
             'requires_approval' => 'boolean',
             'color' => 'nullable|string|max:7',
         ]);

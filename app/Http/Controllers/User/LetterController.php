@@ -7,6 +7,9 @@ use Illuminate\Http\Request;
 use App\Models\Letter;
 use App\Models\LetterType;
 use App\Models\Branch;
+use App\Models\Department;
+use App\Models\Position;
+use App\Models\User;
 use App\Services\LetterNumberingService;
 use DateTime;
 
@@ -75,7 +78,30 @@ class LetterController extends Controller
             ->active()
             ->get();
 
-        return view('user.letters.create', compact('letterTypes', 'branches'));
+        $departments = Department::where('organization_id', $user->organization_id)
+            ->active()
+            ->get();
+
+        $positions = Position::where('organization_id', $user->organization_id)
+            ->active()
+            ->get();
+
+        // Get approvers for "Yang Menyetujui" dropdown
+        $approvers = \App\Models\Approver::where(function($q) use ($user) {
+                $q->where('organization_id', $user->organization_id)
+                  ->orWhereNull('organization_id');
+            })
+            ->active()
+            ->orderBy('hierarchy_level')
+            ->get();
+
+        // Get users for "Dari" dropdown
+        $users = User::where('organization_id', $user->organization_id)
+            ->whereNull('deleted_at')
+            ->orderBy('name')
+            ->get();
+
+        return view('user.letters.create', compact('letterTypes', 'branches', 'departments', 'positions', 'users', 'approvers'));
     }
 
     /**
@@ -86,22 +112,22 @@ class LetterController extends Controller
         $user = auth()->user();
 
         $validated = $request->validate([
-            'letter_type_id' => 'required|exists:letter_types,id',
+            'letter_type_id' => 'required|exists:tipe_surat,id',
             'branch_id' => 'required|exists:branches,id',
+            'department_id' => 'required|exists:departments,id',
             'subject' => 'required|string|max:500',
-            'content' => 'required|string',
             'letter_date' => 'required|date',
-            'due_date' => 'nullable|date|after_or_equal:letter_date',
-            'priority' => 'required|in:low,normal,high,urgent',
             'to_recipients' => 'required|array',
-            'cc_recipients' => 'nullable|array',
+            'from_user_id' => 'nullable|exists:users,id',
+            'position_id' => 'nullable|exists:positions,id',
+            'approver_id' => 'nullable|exists:approvers,id',
             'status' => 'required|in:draft,pending_approval',
         ]);
 
         // Generate letter number
         $numberData = $this->letterNumberingService->generateLetterNumber(
             $user->organization_id,
-            $user->department_id,
+            $validated['department_id'],
             $validated['branch_id'],
             $validated['letter_type_id'],
             new DateTime($validated['letter_date'])
@@ -109,44 +135,25 @@ class LetterController extends Controller
 
         $letter = Letter::create([
             'organization_id' => $user->organization_id,
-            'department_id' => $user->department_id,
+            'department_id' => $validated['department_id'],
             'branch_id' => $validated['branch_id'],
             'letter_type_id' => $validated['letter_type_id'],
             'number' => $numberData['number'],
             'subject' => $validated['subject'],
-            'content' => $validated['content'],
-            'from_user_id' => $user->id,
+            'from_user_id' => $validated['from_user_id'] ?? $user->id,
             'to_recipients' => $validated['to_recipients'],
-            'cc_recipients' => $validated['cc_recipients'] ?? [],
             'letter_date' => $validated['letter_date'],
-            'due_date' => $validated['due_date'],
-            'priority' => $validated['priority'],
-            'status' => 'draft', // Temporary status
-            'management_code' => $numberData['management_code'],
-            'sequential_number' => $numberData['sequential_number'],
+            'status' => 'non active',
         ]);
 
-        // Determine final status & Create Workflow
+        // For submitted letters, set status to 'active'
         if ($validated['status'] === 'pending_approval') {
-            $finalStatus = $this->letterApprovalService->determineInitialStatus($user, $letter);
-            
-            $updateData = ['status' => $finalStatus];
-
-            if ($finalStatus === 'approved') {
-                $updateData['approved_by'] = $user->id;
-                $updateData['approved_at'] = now();
-            }
-            
-            $letter->update($updateData);
-        } else {
-            // Keep as draft if user selected draft
-            $finalStatus = 'draft';
+            $letter->update(['status' => 'active']);
         }
 
-        $statusMsg = $finalStatus === 'approved' ? 'dan disetujui (Auto-Approved)' : 'dan menunggu persetujuan';
-        $message = "Surat berhasil dibuat {$statusMsg}. Nomor: {$numberData['number']}";
+        $message = "Surat berhasil dibuat. Nomor: {$numberData['number']}";
 
-        return redirect()->route('user.letters.show', $letter)
+        return redirect()->route('user.letters.index')
             ->with('success', $message);
     }
 

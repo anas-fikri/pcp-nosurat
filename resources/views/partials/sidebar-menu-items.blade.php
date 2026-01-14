@@ -29,16 +29,6 @@
                     Buat Surat Baru
                 </a>
             </li>
-            <li class="slide">
-                <a href="{{ route('user.letters.index', ['status' => 'draft']) }}" class="side-menu__item" role="menuitem">
-                    Draft Surat
-                </a>
-            </li>
-            <li class="slide">
-                <a href="{{ route('user.letters.index', ['status' => 'pending_approval']) }}" class="side-menu__item" role="menuitem">
-                    Menunggu Persetujuan
-                </a>
-            </li>
         </ul>
     </li>
     
@@ -102,6 +92,11 @@
                 <li class="slide">
                     <a href="{{ route('admin.letter-types.index') }}" class="side-menu__item {{ request()->routeIs('admin.letter-types.*') ? 'active' : '' }}" role="menuitem">
                         <i class="ri-file-list-3-line me-2"></i> Jenis Surat
+                    </a>
+                </li>
+                <li class="slide">
+                    <a href="{{ route('admin.approvers.index') }}" class="side-menu__item {{ request()->routeIs('admin.approvers.*') ? 'active' : '' }}" role="menuitem">
+                        <i class="ri-user-star-line me-2"></i> Yang Menyetujui
                     </a>
                 </li>
             </ul>

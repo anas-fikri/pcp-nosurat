@@ -175,6 +175,57 @@
             </div>
         </div>
     </div>
+
+    {{-- Department Letter Statistics --}}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="ri-bar-chart-grouped-line me-2 text-primary"></i>Jumlah Surat per Departemen</h5>
+                </div>
+                <div class="card-body">
+                    @if(isset($departmentLetterStats) && count($departmentLetterStats) > 0)
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>No</th>
+                                    <th>Departemen</th>
+                                    <th class="text-center">Jumlah Surat</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @php
+                                    $maxCount = $departmentLetterStats->max('count');
+                                @endphp
+                                @foreach($departmentLetterStats as $index => $dept)
+                                <tr>
+                                    <td>{{ $index + 1 }}</td>
+                                    <td><strong>{{ $dept->departemen ?? 'Tidak diketahui' }}</strong></td>
+                                    <td class="text-center">
+                                        <span class="badge bg-primary-subtle text-primary fs-6">{{ number_format($dept->count) }}</span>
+                                    </td>
+                                    <td style="width: 40%">
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $maxCount > 0 ? ($dept->count / $maxCount * 100) : 0 }}%"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    @else
+                    <div class="text-center py-4 text-muted">
+                        <i class="ri-file-text-line fs-1 d-block mb-2"></i>
+                        Belum ada data surat per departemen
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 @endsection
 

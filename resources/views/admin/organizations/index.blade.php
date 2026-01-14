@@ -42,8 +42,10 @@
                             <h5 class="mb-1">{{ $org->short_name }}</h5>
                             <div class="d-flex gap-2">
                                 <span class="badge badge-gradient-primary">{{ $org->code }}</span>
-                                @if(!$org->is_active)
-                                <span class="badge bg-danger">Inactive</span>
+                                @if($org->is_active)
+                                <span class="badge bg-success">Aktif</span>
+                                @else
+                                <span class="badge bg-danger">Non Aktif</span>
                                 @endif
                             </div>
                         </div>

@@ -51,6 +51,7 @@ Route::middleware(['auth'])->group(function () {
             Route::resource('branches', Admin\BranchController::class);
             Route::resource('letter-types', Admin\LetterTypeController::class);
             Route::resource('positions', Admin\PositionController::class)->except(['create', 'show']);
+            Route::resource('approvers', Admin\ApproverController::class)->except(['show']);
             
             // User Management
             Route::resource('users', Admin\UserManagementController::class)->except(['create', 'show']);

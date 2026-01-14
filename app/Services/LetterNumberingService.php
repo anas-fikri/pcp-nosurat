@@ -59,16 +59,6 @@ class LetterNumberingService
                 ]
             );
 
-            // SYNC LOGIC: Check actual max number in DB to prevent duplicates
-            $actualMax = \App\Models\Letter::where('organization_id', $organizationId)
-                ->where('department_id', $departmentId)
-                ->whereYear('letter_date', $year)
-                ->max('sequential_number');
-
-            if ($actualMax && $actualMax >= $config->current_counter) {
-                $config->current_counter = $actualMax;
-                $config->save();
-            }
             
             // Increment counter atomically
             $config->increment('current_counter');
