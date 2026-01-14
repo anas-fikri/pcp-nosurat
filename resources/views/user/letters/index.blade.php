@@ -127,8 +127,15 @@
             </div>
         </div>
         @if($letters->hasPages())
-        <div class="card-footer">
-            {{ $letters->links() }}
+        <div class="card-footer bg-light p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">
+                    Menampilkan {{ $letters->firstItem() }} - {{ $letters->lastItem() }} dari {{ $letters->total() }} surat
+                </small>
+                <div>
+                    {{ $letters->links('pagination::bootstrap-5') }}
+                </div>
+            </div>
         </div>
         @endif
     </div>
