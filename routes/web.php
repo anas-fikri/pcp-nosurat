@@ -55,6 +55,7 @@ Route::middleware(['auth'])->group(function () {
             
             // User Management
             Route::resource('users', Admin\UserManagementController::class)->except(['create', 'show']);
+            Route::get('users/{user}/organizations', [Admin\UserManagementController::class, 'getUserOrganizations'])->name('users.organizations');
 
             // Reports
             Route::prefix('reports')->name('reports.')->group(function () {

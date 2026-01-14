@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Organization extends Model
 {
@@ -46,11 +47,20 @@ class Organization extends Model
     }
 
     /**
-     * Get all users for the organization.
+     * Get all users for the organization (one-to-many, primary organization).
      */
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /**
+     * Get all users linked to this organization (many-to-many).
+     */
+    public function allUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_organization')
+            ->withTimestamps();
     }
 
     /**

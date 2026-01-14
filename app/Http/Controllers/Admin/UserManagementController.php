@@ -18,7 +18,7 @@ class UserManagementController extends Controller
      */
     public function index(Request $request)
     {
-        $query = User::with(['organization', 'department', 'position']);
+        $query = User::with(['organization', 'department', 'position', 'organizations']);
 
         // Search
         if ($request->filled('search')) {
@@ -65,6 +65,8 @@ class UserManagementController extends Controller
             'password' => 'required|string|min:6',
             'role' => 'required|in:user,admin,super_admin',
             'organization_id' => 'nullable|exists:organizations,id',
+            'organization_ids' => 'nullable|array',
+            'organization_ids.*' => 'exists:organizations,id',
             'department_id' => 'nullable|exists:departments,id',
             'position_id' => 'nullable|exists:positions,id',
         ]);
@@ -97,7 +99,12 @@ class UserManagementController extends Controller
                 break;
         }
 
-        User::create($createData);
+        $user = User::create($createData);
+
+        // Sync multiple organizations if provided
+        if (!empty($validated['organization_ids'])) {
+            $user->organizations()->sync($validated['organization_ids']);
+        }
 
         return redirect()->route('admin.users.index')
             ->with('success', "User {$validated['name']} berhasil ditambahkan.");
@@ -112,6 +119,8 @@ class UserManagementController extends Controller
             'role' => 'required|in:user,admin,super_admin',
             'is_active' => 'boolean',
             'organization_id' => 'nullable|exists:organizations,id',
+            'organization_ids' => 'nullable|array',
+            'organization_ids.*' => 'exists:organizations,id',
             'department_id' => 'nullable|exists:departments,id',
             'position_id' => 'nullable|exists:positions,id',
             'password' => 'nullable|string|min:6',
@@ -148,6 +157,11 @@ class UserManagementController extends Controller
 
         $user->update($updateData);
 
+        // Sync multiple organizations if provided
+        if (!empty($validated['organization_ids'])) {
+            $user->organizations()->sync($validated['organization_ids']);
+        }
+
         return redirect()->route('admin.users.index')
             ->with('success', "User {$user->username} updated successfully.");
     }
@@ -164,5 +178,14 @@ class UserManagementController extends Controller
         $user->delete();
 
         return back()->with('success', 'User deleted successfully.');
+    }
+
+    /**
+     * Get user's linked organizations (for AJAX modal population).
+     */
+    public function getUserOrganizations(User $user)
+    {
+        $organizationIds = $user->organizations()->pluck('id')->toArray();
+        return response()->json($organizationIds);
     }
 }

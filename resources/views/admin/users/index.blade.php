@@ -185,16 +185,33 @@
                         <h6 class="text-muted mb-3">Unit Kerja</h6>
                         
                         <div class="row">
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-12 mb-3">
                                 <label class="form-label">Organisasi</label>
-                                <select class="form-select" name="organization_id">
+                                <select class="form-select" name="organization_id" id="organization_id">
                                     <option value="">- Pilih Organisasi -</option>
+                                    <option value="all">✓ Semua Organisasi</option>
                                     @foreach($organizations as $org)
                                         <option value="{{ $org->id }}">{{ $org->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-12 mb-3" id="multi_org_container" style="display: none;">
+                                <label class="form-label">Pilih Organisasi yang diakses</label>
+                                <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+                                    @foreach($organizations as $org)
+                                        <div class="form-check">
+                                            <input class="form-check-input org-checkbox" type="checkbox" name="organization_ids[]" value="{{ $org->id }}" id="org_{{ $org->id }}">
+                                            <label class="form-check-label" for="org_{{ $org->id }}">
+                                                {{ $org->name }}
+                                            </label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label">Departemen</label>
                                 <select class="form-select" name="department_id">
                                     <option value="">- Pilih Departemen -</option>
@@ -203,7 +220,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label">Posisi</label>
                                 <select class="form-select" name="position_id">
                                     <option value="">- Pilih Posisi -</option>
@@ -273,17 +290,33 @@
                         <hr class="my-4">
                         <h6 class="text-muted mb-3">Unit Kerja</h6>
                         <div class="row">
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-12 mb-3">
                                 <label class="form-label">Organisasi</label>
                                 <select class="form-select" name="organization_id" id="edit_organization_id">
                                     <option value="">- Pilih Organisasi -</option>
+                                    <option value="all">✓ Semua Organisasi</option>
                                     @foreach($organizations as $org)
                                         <option value="{{ $org->id }}">{{ $org->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-12 mb-3" id="edit_multi_org_container" style="display: none;">
+                                <label class="form-label">Pilih Organisasi yang diakses</label>
+                                <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+                                    @foreach($organizations as $org)
+                                        <div class="form-check">
+                                            <input class="form-check-input edit-org-checkbox" type="checkbox" name="organization_ids[]" value="{{ $org->id }}" id="edit_org_{{ $org->id }}">
+                                            <label class="form-check-label" for="edit_org_{{ $org->id }}">
+                                                {{ $org->name }}
+                                            </label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label">Departemen</label>
                                 <select class="form-select" name="department_id" id="edit_department_id">
                                     <option value="">- Pilih Departemen -</option>
@@ -293,7 +326,7 @@
                                 </select>
                             </div>
                             
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label">Posisi</label>
                                 <select class="form-select" name="position_id" id="edit_position_id">
                                     <option value="">- Pilih Posisi -</option>
@@ -345,6 +378,50 @@
                 });
             @endif
 
+            // Handle Add User Modal - Organization Select Change
+            const orgSelect = document.getElementById('organization_id');
+            const multiOrgContainer = document.getElementById('multi_org_container');
+            
+            if (orgSelect) {
+                orgSelect.addEventListener('change', function() {
+                    if (this.value === 'all') {
+                        multiOrgContainer.style.display = 'block';
+                        // Check all checkboxes
+                        document.querySelectorAll('.org-checkbox').forEach(cb => {
+                            cb.checked = true;
+                        });
+                    } else {
+                        multiOrgContainer.style.display = 'none';
+                        // Uncheck all checkboxes
+                        document.querySelectorAll('.org-checkbox').forEach(cb => {
+                            cb.checked = false;
+                        });
+                    }
+                });
+            }
+
+            // Handle Edit User Modal - Organization Select Change
+            const editOrgSelect = document.getElementById('edit_organization_id');
+            const editMultiOrgContainer = document.getElementById('edit_multi_org_container');
+            
+            if (editOrgSelect) {
+                editOrgSelect.addEventListener('change', function() {
+                    if (this.value === 'all') {
+                        editMultiOrgContainer.style.display = 'block';
+                        // Check all checkboxes
+                        document.querySelectorAll('.edit-org-checkbox').forEach(cb => {
+                            cb.checked = true;
+                        });
+                    } else {
+                        editMultiOrgContainer.style.display = 'none';
+                        // Uncheck all checkboxes
+                        document.querySelectorAll('.edit-org-checkbox').forEach(cb => {
+                            cb.checked = false;
+                        });
+                    }
+                });
+            }
+
             var editModal = document.getElementById('editUserModal');
             editModal.addEventListener('show.bs.modal', function (event) {
                 var button = event.relatedTarget;
@@ -368,6 +445,33 @@
                 if (user.is_super_admin) role = 'super_admin';
                 else if (user.is_admin) role = 'admin';
                 document.getElementById('edit_role').value = role;
+
+                // Load user organizations from server
+                fetch('/admin/users/' + user.id + '/organizations')
+                    .then(response => response.json())
+                    .then(data => {
+                        // Uncheck all checkboxes first
+                        document.querySelectorAll('.edit-org-checkbox').forEach(cb => {
+                            cb.checked = false;
+                        });
+
+                        // Check the ones that user has
+                        if (data && data.length > 0) {
+                            data.forEach(orgId => {
+                                const checkbox = document.getElementById('edit_org_' + orgId);
+                                if (checkbox) {
+                                    checkbox.checked = true;
+                                }
+                            });
+
+                            // Show multi org container if user has multiple orgs
+                            if (data.length > 1 || (data.length === 1 && !user.organization_id)) {
+                                document.getElementById('edit_organization_id').value = 'all';
+                                document.getElementById('edit_multi_org_container').style.display = 'block';
+                            }
+                        }
+                    })
+                    .catch(error => console.error('Error loading organizations:', error));
             });
         });
     </script>
