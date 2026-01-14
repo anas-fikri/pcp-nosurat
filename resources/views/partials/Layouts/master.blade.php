@@ -48,12 +48,14 @@
     <main class="app-wrapper">
         <div class="app-container">
 
-
             @yield('content')
-            @include('partials.bottom-wrapper')
-            @include('partials.datatable-script')
-            @yield('js')
-            @yield('scripts')
+        </div>
+    </main>
+    
+    @include('partials.bottom-wrapper')
+    @include('partials.datatable-script')
+    @yield('js')
+    @yield('scripts')
 
     {{-- Chatbot Widget --}}
     @auth
