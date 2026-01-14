@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Position;
 use App\Models\User;
+use App\Models\Organization;
 use App\Services\LetterNumberingService;
 use DateTime;
 
@@ -70,6 +71,9 @@ class LetterController extends Controller
     {
         $user = auth()->user();
         
+        // Get all active organizations (no restrictions based on user)
+        $organizations = Organization::active()->get();
+        
         $letterTypes = LetterType::where('organization_id', $user->organization_id)
             ->active()
             ->get();
@@ -101,7 +105,7 @@ class LetterController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('user.letters.create', compact('letterTypes', 'branches', 'departments', 'positions', 'users', 'approvers'));
+        return view('user.letters.create', compact('letterTypes', 'branches', 'departments', 'positions', 'users', 'approvers', 'organizations'));
     }
 
     /**
@@ -112,6 +116,7 @@ class LetterController extends Controller
         $user = auth()->user();
 
         $validated = $request->validate([
+            'organization_id' => 'required|exists:organizations,id',
             'letter_type_id' => 'required|exists:tipe_surat,id',
             'branch_id' => 'required|exists:branches,id',
             'department_id' => 'required|exists:departments,id',
@@ -124,9 +129,19 @@ class LetterController extends Controller
             'status' => 'required|in:draft,pending_approval',
         ]);
 
+        // Verify user has access to selected organization
+        $userOrganizations = $user->organizations()->pluck('id')->toArray();
+        if (empty($userOrganizations)) {
+            $userOrganizations = [$user->organization_id];
+        }
+
+        if (!in_array($validated['organization_id'], $userOrganizations)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses ke organisasi ini.');
+        }
+
         // Generate letter number
         $numberData = $this->letterNumberingService->generateLetterNumber(
-            $user->organization_id,
+            $validated['organization_id'],
             $validated['department_id'],
             $validated['branch_id'],
             $validated['letter_type_id'],
@@ -134,7 +149,7 @@ class LetterController extends Controller
         );
 
         $letter = Letter::create([
-            'organization_id' => $user->organization_id,
+            'organization_id' => $validated['organization_id'],
             'department_id' => $validated['department_id'],
             'branch_id' => $validated['branch_id'],
             'letter_type_id' => $validated['letter_type_id'],

@@ -46,7 +46,7 @@ class LetterNumberingService
             $month = (int) $letterDate->format('n');
             $romanMonth = $this->toRomanNumeral($month);
             
-            // Get or create numbering config for this org/dept/year
+            // Get or create numbering config for this org/dept/year (counter per departemen, tidak per jenis surat)
             $config = LetterNumberingConfig::firstOrCreate(
                 [
                     'organization_id' => $organizationId,
@@ -120,7 +120,7 @@ class LetterNumberingService
         $month = (int) $letterDate->format('n');
         $romanMonth = $this->toRomanNumeral($month);
         
-        // Get current config or estimate next number
+        // Get current config or estimate next number (counter per departemen saja)
         $config = LetterNumberingConfig::where([
             'organization_id' => $organizationId,
             'department_id' => $departmentId,
