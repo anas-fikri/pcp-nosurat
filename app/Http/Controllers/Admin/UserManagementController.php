@@ -58,13 +58,22 @@ class UserManagementController extends Controller
      */
     public function store(Request $request)
     {
+        // Handle "all" organization selection
+        $orgId = $request->organization_id;
+        $isAllOrg = ($orgId === 'all');
+        
+        // If "all" is selected, we need to set first organization as primary
+        if ($isAllOrg) {
+            $request->merge(['organization_id' => Organization::first()?->id]);
+        }
+
         $validated = $request->validate([
             'username' => 'required|string|max:50|unique:users',
             'email' => 'required|string|email|max:255|unique:users',
             'name' => 'required|string|max:255',
             'password' => 'required|string|min:6',
             'role' => 'required|in:user,admin,super_admin',
-            'organization_id' => 'nullable|exists:organizations,id',
+            'organization_id' => 'required|exists:organizations,id',
             'organization_ids' => 'nullable|array',
             'organization_ids.*' => 'exists:organizations,id',
             'department_id' => 'nullable|exists:departments,id',
@@ -78,8 +87,8 @@ class UserManagementController extends Controller
             'password' => Hash::make($validated['password']),
             'is_active' => true,
             'organization_id' => $validated['organization_id'],
-            'department_id' => $validated['department_id'],
-            'position_id' => $validated['position_id'],
+            'department_id' => $validated['department_id'] ?? null,
+            'position_id' => $validated['position_id'] ?? null,
         ];
 
         // Handle Role
@@ -101,8 +110,12 @@ class UserManagementController extends Controller
 
         $user = User::create($createData);
 
-        // Sync multiple organizations if provided
-        if (!empty($validated['organization_ids'])) {
+        // Sync multiple organizations if "all" was selected or organization_ids provided
+        if ($isAllOrg) {
+            // Sync all active organizations
+            $allOrgIds = Organization::where('is_active', true)->pluck('id')->toArray();
+            $user->organizations()->sync($allOrgIds);
+        } elseif (!empty($validated['organization_ids'])) {
             $user->organizations()->sync($validated['organization_ids']);
         }
 

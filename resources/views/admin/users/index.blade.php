@@ -186,8 +186,8 @@
                         
                         <div class="row">
                             <div class="col-md-12 mb-3">
-                                <label class="form-label">Organisasi</label>
-                                <select class="form-select" name="organization_id" id="organization_id">
+                                <label class="form-label required">Organisasi <span class="text-danger">*</span></label>
+                                <select class="form-select" name="organization_id" id="organization_id" required>
                                     <option value="">- Pilih Organisasi -</option>
                                     <option value="all">✓ Semua Organisasi</option>
                                     @foreach($organizations as $org)
