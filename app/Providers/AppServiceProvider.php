@@ -68,9 +68,9 @@ class AppServiceProvider extends ServiceProvider
             return $user->is_admin || $user->is_super_admin;
         });
 
-        // Gate for exporting data
+        // Gate for exporting data - accessible by all authenticated users
         Gate::define('export-data', function (User $user) {
-            return $user->is_admin || $user->is_super_admin;
+            return true; // All authenticated users can export
         });
     }
 }

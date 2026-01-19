@@ -48,8 +48,8 @@ class ExcelExportService
 
         $letters = $query->orderByDesc('created_at')->get();
 
-        // Table Header - Row 7
-        $headerRow = 7;
+        // Table Header - Row 5 (adjusted after removing subtitle)
+        $headerRow = 5;
         $headers = ['No', 'Nomor Surat', 'Tanggal', 'Perihal', 'Jenis Surat', 'Departemen', 'Pembuat', 'Status'];
         
         // Write headers using column letters
@@ -88,7 +88,7 @@ class ExcelExportService
         $no = 1;
         foreach ($letters as $letter) {
             $sheet->setCellValue('A' . $row, $no);
-            $sheet->setCellValue('B' . $row, $letter->letter_number);
+            $sheet->setCellValue('B' . $row, $letter->number ?? $letter->letter_number);
             $sheet->setCellValue('C' . $row, $letter->letter_date?->format('d/m/Y'));
             $sheet->setCellValue('D' . $row, $letter->subject);
             $sheet->setCellValue('E' . $row, $letter->letterType?->name);
@@ -173,20 +173,7 @@ class ExcelExportService
         ]);
         $sheet->getRowDimension(1)->setRowHeight(35);
 
-        // Subtitle
-        $sheet->setCellValue('A2', 'NoSurat v4.0 - Sistem Penomoran Surat');
-        $sheet->mergeCells('A2:H2');
-        $sheet->getStyle('A2')->applyFromArray([
-            'font' => [
-                'size' => 12,
-                'color' => ['rgb' => '64748B'],
-            ],
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_CENTER,
-            ],
-        ]);
-
-        // Period info
+        // Period info - Row 2
         $periodText = 'Periode: ';
         if ($startDate && $endDate) {
             $periodText .= Carbon::parse($startDate)->format('d M Y') . ' - ' . Carbon::parse($endDate)->format('d M Y');
@@ -194,19 +181,19 @@ class ExcelExportService
             $periodText .= 'Semua Data';
         }
         
-        $sheet->setCellValue('A4', $periodText);
-        $sheet->mergeCells('A4:H4');
-        $sheet->getStyle('A4')->applyFromArray([
+        $sheet->setCellValue('A2', $periodText);
+        $sheet->mergeCells('A2:H2');
+        $sheet->getStyle('A2')->applyFromArray([
             'font' => [
                 'italic' => true,
                 'color' => ['rgb' => '64748B'],
             ],
         ]);
 
-        // Generated date
-        $sheet->setCellValue('A5', 'Digenerate: ' . now()->format('d M Y, H:i'));
-        $sheet->mergeCells('A5:H5');
-        $sheet->getStyle('A5')->applyFromArray([
+        // Generated date - Row 3
+        $sheet->setCellValue('A3', 'Digenerate: ' . now()->format('d M Y, H:i'));
+        $sheet->mergeCells('A3:H3');
+        $sheet->getStyle('A3')->applyFromArray([
             'font' => [
                 'size' => 10,
                 'color' => ['rgb' => '94A3B8'],

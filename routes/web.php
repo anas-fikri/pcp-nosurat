@@ -57,10 +57,9 @@ Route::middleware(['auth'])->group(function () {
             Route::resource('users', Admin\UserManagementController::class)->except(['create', 'show']);
             Route::get('users/{user}/organizations', [Admin\UserManagementController::class, 'getUserOrganizations'])->name('users.organizations');
 
-            // Reports
+            // Reports Index (Admin Only)
             Route::prefix('reports')->name('reports.')->group(function () {
                 Route::get('/', [Admin\ReportController::class, 'index'])->name('index');
-                Route::get('/export', [Admin\ReportController::class, 'export'])->name('export');
             });
 
             // Chatbot Q&A Management
@@ -73,13 +72,6 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('/{chatbot}/edit', [Admin\ChatbotController::class, 'edit'])->name('edit');
                 Route::put('/{chatbot}', [Admin\ChatbotController::class, 'update'])->name('update');
                 Route::delete('/{chatbot}', [Admin\ChatbotController::class, 'destroy'])->name('destroy');
-            });
-
-            // Letter Import
-            Route::prefix('letters/import')->name('letters.import.')->group(function () {
-                Route::get('/', [Admin\LetterImportController::class, 'index'])->name('index');
-                Route::post('/preview', [Admin\LetterImportController::class, 'preview'])->name('preview');
-                Route::post('/store', [Admin\LetterImportController::class, 'store'])->name('store');
             });
 
             // Settings
@@ -114,6 +106,25 @@ Route::middleware(['auth'])->group(function () {
             Route::get('profile/edit', [User\ProfileController::class, 'edit'])->name('profile.edit');
             Route::put('profile', [User\ProfileController::class, 'update'])->name('profile.update');
             Route::put('profile/password', [User\ProfileController::class, 'updatePassword'])->name('profile.update-password');
+        });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Export/Import Routes (All Authenticated Users)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('admin')
+        ->name('admin.')
+        ->group(function () {
+            // Reports Export - accessible by all users
+            Route::get('/reports/export', [Admin\ReportController::class, 'export'])->name('reports.export');
+
+            // Letter Import - accessible by all users
+            Route::prefix('letters/import')->name('letters.import.')->group(function () {
+                Route::get('/', [Admin\LetterImportController::class, 'index'])->name('index');
+                Route::post('/preview', [Admin\LetterImportController::class, 'preview'])->name('preview');
+                Route::post('/store', [Admin\LetterImportController::class, 'store'])->name('store');
+            });
         });
 });
 
