@@ -97,9 +97,10 @@ class AdminPolicy
 
     /**
      * Determine whether the user can export data.
+     * All authenticated users can export/import data.
      */
     public function exportData(User $user): bool
     {
-        return $user->is_admin || $user->is_super_admin;
+        return true; // All authenticated users can export/import
     }
 }
