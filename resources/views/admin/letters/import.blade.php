@@ -22,7 +22,13 @@
                     </div>
                     <h6>Drag & Drop file Excel di sini atau <button class="btn btn-link p-0 text-primary fw-bold" onclick="document.getElementById('fileInput').click()">Pilih File</button></h6>
                     <p class="text-xs text-muted mt-2">Format file: Excel (.xlsx, .xls) only</p>
-                    <p class="text-xs text-muted">Kolom: Tanggal, Perihal, Tujuan, Kode Jenis, Kode Dept</p>
+                    <p class="text-xs text-muted"><strong>Kolom:</strong> Tanggal, Jenis, Cabang, Perihal, Kepada, Dari, Jabatan, Menyetujui</p>
+                    <p class="text-xs text-success"><i class="ri-lightbulb-line"></i> Nomor surat akan di-generate otomatis oleh sistem</p>
+                    <div class="mt-3">
+                        <a href="{{ route('admin.letters.import.template') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="ri-download-line me-1"></i> Download Template Excel
+                        </a>
+                    </div>
                     <div id="fileInfo" class="mt-3 text-success fw-bold" style="display:none;"></div>
                 </div>
 
@@ -98,9 +104,32 @@ function handleFile(file) {
 
     fetch('{{ route("admin.letters.import.preview") }}', {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
     })
-    .then(res => res.json())
+    .then(res => res.text()) // Get as text first
+    .then(text => {
+        // Try to extract JSON from response (in case there's PHP notices before it)
+        let jsonStart = text.indexOf('{');
+        let jsonEnd = text.lastIndexOf('}');
+        
+        if (jsonStart === -1 || jsonEnd === -1) {
+            console.error('Response:', text);
+            throw new Error('Server tidak mengembalikan JSON valid');
+        }
+        
+        let jsonStr = text.substring(jsonStart, jsonEnd + 1);
+        
+        try {
+            return JSON.parse(jsonStr);
+        } catch (e) {
+            console.error('JSON Parse Error:', e, 'Response:', text);
+            throw new Error('Gagal parse JSON dari server');
+        }
+    })
     .then(data => {
         document.getElementById('loadingDiv').style.display = 'none';
         if (data.success) {
@@ -111,7 +140,9 @@ function handleFile(file) {
         }
     })
     .catch(err => {
-        alert('Error: ' + err);
+        document.getElementById('loadingDiv').style.display = 'none';
+        console.error('Import Error:', err);
+        alert('Error: ' + err.message);
         resetUpload();
     });
 }

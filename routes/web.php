@@ -120,8 +120,9 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/reports/export', [Admin\ReportController::class, 'export'])->name('reports.export');
 
             // Letter Import - accessible by all users
-            Route::prefix('letters/import')->name('letters.import.')->group(function () {
-                Route::get('/', [Admin\LetterImportController::class, 'index'])->name('index');
+            Route::prefix('letters/import')->name('letters.import.')->middleware(['json.cleanup'])->group(function () {
+                Route::get('/', [Admin\LetterImportController::class, 'index'])->name('index')->withoutMiddleware(['json.cleanup']);
+                Route::get('/template', [Admin\LetterImportController::class, 'downloadTemplate'])->name('template')->withoutMiddleware(['json.cleanup']);
                 Route::post('/preview', [Admin\LetterImportController::class, 'preview'])->name('preview');
                 Route::post('/store', [Admin\LetterImportController::class, 'store'])->name('store');
             });
