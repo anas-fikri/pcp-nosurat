@@ -9,6 +9,11 @@ use App\Models\Department;
 use App\Services\LetterNumberingService;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -28,80 +33,158 @@ class LetterImportController extends Controller
 
     public function preview(Request $request)
     {
-        $request->validate([
-            'file' => 'required|mimes:xlsx,xls|max:2048',
-        ]);
+        // Custom error handler to convert PHP warnings/notices to exceptions
+        $errorHandler = function($errno, $errstr, $errfile, $errline) {
+            Log::warning('PHP Warning/Notice captured', [
+                'errno' => $errno,
+                'errstr' => $errstr,
+                'errfile' => $errfile,
+                'errline' => $errline,
+            ]);
+            throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+        };
+        
+        $previousHandler = set_error_handler($errorHandler);
+        ob_start(); // Start output buffering
+        
+        try {
+            // Validate with JSON response for AJAX
+            $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+                'file' => 'required|mimes:xlsx,xls|max:2048',
+            ]);
 
-        $file = $request->file('file');
-        $spreadsheet = IOFactory::load($file->getPathname());
-        $sheet = $spreadsheet->getActiveSheet();
-        $rows = $sheet->toArray();
+            if ($validator->fails()) {
+                Log::warning('Import Preview - Validation Failed', [
+                    'errors' => $validator->errors()->toArray(),
+                    'user_id' => auth()->id(),
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => $validator->errors()->first()
+                ], 422);
+            }
 
-        // Remove header
-        array_shift($rows);
+            $file = $request->file('file');
+            
+            if (!$file) {
+                Log::warning('Import Preview - File Not Found', [
+                    'user_id' => auth()->id(),
+                    'request_files' => $request->allFiles(),
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'File tidak ditemukan'
+                ], 400);
+            }
+
+            Log::info('Import Preview - File Uploaded', [
+                'filename' => $file->getClientOriginalName(),
+                'size' => $file->getSize(),
+                'user_id' => auth()->id(),
+            ]);
+
+            $spreadsheet = IOFactory::load($file->getPathname());
+            $sheet = $spreadsheet->getActiveSheet();
+            $rows = $sheet->toArray();
+
+            // Remove header rows (row 1 = instructions, row 2 = empty, row 3 = headers)
+            // Data starts from row 4 (index 3)
+            if (count($rows) > 3) {
+                $rows = array_slice($rows, 3); // Skip first 3 rows
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'File tidak memiliki data yang valid. Pastikan data dimulai dari baris ke-4.'
+                ]);
+            }
 
         $previewData = [];
         $user = auth()->user();
         
-        // Simulating sequence - we need to establish a base
-        // Note: This simulation assumes no other letters are created concurrently.
-        // For accurate preview, we just show what it *would* be based on current state.
-        
-        // Group by type/department/date to handle concurrent increment simulation locally
+        // Simulating sequence
         $simulatedCounters = []; 
 
         foreach ($rows as $index => $row) {
             if (empty($row[0])) continue; // Skip empty rows
 
-            // Format: Date | Subject | To | Code Jenis | Code Dept
-            // Example: 2024-01-01 | Undangan | PT A | SKP | HRD
+            // Format Template:
+            // A: tanggal (0)
+            // B: jenis - kode jenis surat (1)
+            // C: cabang - kode cabang (2)
+            // D: perihal (3)
+            // E: kepada (4)
+            // F: dari (5)
+            // G: jabatan (6)
+            // H: menyetujui (7)
+            // I: kode perusahaan (8)
+            // J: kode departemen (9)
             
             try {
                 $date = \Carbon\Carbon::parse($row[0]);
-                $subject = $row[1];
-                $to = $row[2];
-                $typeCode = $row[3];
-                $deptCode = $row[4];
+                $typeCode = trim($row[1] ?? '');
+                $branchCode = strtoupper(trim($row[2] ?? ''));
+                $subject = trim($row[3] ?? '');
+                $kepada = trim($row[4] ?? '');
+                $dari = trim($row[5] ?? '');
+                $jabatan = trim($row[6] ?? '');
+                $menyetujui = trim($row[7] ?? '');
+                $kodePerusahaan = strtoupper(trim($row[8] ?? '')); // Kode Perusahaan (YTP, PBA, etc.)
+                $kodeDepartemen = strtoupper(trim($row[9] ?? '')); // Kode Departemen
 
-                // Find IDs
-                $type = LetterType::where('code', $typeCode)->where('organization_id', $user->organization_id)->first();
-                $dept = Department::where('code', $deptCode)->where('organization_id', $user->organization_id)->first();
+                // Find Letter Type by code
+                $type = LetterType::where('code', $typeCode)
+                    ->where('organization_id', $user->organization_id)
+                    ->first();
 
-                if (!$type || !$dept) {
+                // Use department code from Excel, fallback to user's department
+                $dept = $user->department;
+                $deptId = $dept ? $dept->id : 1;
+                $deptCode = !empty($kodeDepartemen) ? $kodeDepartemen : ($dept ? $dept->code : 'DEPT');
+
+                if (!$type) {
                     $previewData[] = [
                         'status' => 'error',
-                        'message' => "Invalid Code: Type=$typeCode, Dept=$deptCode",
-                        'row' => $index + 2
+                        'message' => "Kode Jenis Surat tidak ditemukan: $typeCode",
+                        'row' => $index + 4 // Actual Excel row number
+                    ];
+                    continue;
+                }
+
+                if (empty($branchCode)) {
+                    $previewData[] = [
+                        'status' => 'error',
+                        'message' => "Kode Cabang kosong",
+                        'row' => $index + 4
+                    ];
+                    continue;
+                }
+
+                if (empty($kodePerusahaan)) {
+                    $previewData[] = [
+                        'status' => 'error',
+                        'message' => "Kode Perusahaan kosong (harus YTP atau PBA)",
+                        'row' => $index + 4
                     ];
                     continue;
                 }
 
                 // Simulate Numbering
-                // We use a custom method or just preview using current DB state + local increment
-                $key = "{$dept->id}-{$date->format('Y')}";
+                $key = "{$deptId}-{$date->format('Y')}";
                 if (!isset($simulatedCounters[$key])) {
-                     $simulatedCounters[$key] = $this->numberingService->getCurrentCounter($user->organization_id, $dept->id, $date->format('Y'));
+                     $simulatedCounters[$key] = $this->numberingService->getCurrentCounter($user->organization_id, $deptId, $date->format('Y'));
                 }
                 $simulatedCounters[$key]++;
                 
-                // Manually construct number for preview (reusing logic from Service would be better if Service accepted a manual sequence)
-                // We'll use the service's preview method and simple logic
-                // Actually, accessing the service preview for *each* row might be heavy and doesn't account for the batch itself.
-                // We must construct it manually here for batch simulation.
-                
+                // Construct preview number - use kodePerusahaan from Excel
                 $romanMonth = $this->toRoman($date->format('n'));
-                $orgCode = $user->organization->code;
-                
-                // Format: 00001/SKP/YTP/HRD/JKT/I/2026
-                $branchCode = $user->branch ? $user->branch->code : 'XXX'; // Fallback
                 
                 $generatedNumber = sprintf(
                     '%05d/%s/%s/%s/%s/%s/%s',
                     $simulatedCounters[$key],
                     strtoupper($type->code),
-                    strtoupper($orgCode),
-                    strtoupper($dept->code),
-                    strtoupper($branchCode),
+                    $kodePerusahaan, // Use company code from Excel (YTP or PBA)
+                    strtoupper($deptCode),
+                    $branchCode, // Use branch code from Excel
                     $romanMonth,
                     $date->format('Y')
                 );
@@ -113,17 +196,27 @@ class LetterImportController extends Controller
                     'details' => [
                         'date' => $date->format('Y-m-d'),
                         'subject' => $subject,
-                        'to' => $to,
+                        'to' => $kepada,
+                        'from' => $dari,
+                        'position' => $jabatan,
+                        'approver' => $menyetujui,
                         'type_id' => $type->id,
-                        'department_id' => $dept->id,
+                        'branch_code' => $branchCode, // Store branch code as string
+                        'department_id' => $deptId,
+                        'company_code' => $kodePerusahaan, // Store company code (YTP, PBA)
                     ]
                 ];
 
             } catch (\Exception $e) {
+                Log::warning('Import Preview - Row Processing Error', [
+                    'row' => $index + 4,
+                    'error' => $e->getMessage(),
+                    'row_data' => $row,
+                ]);
                 $previewData[] = [
                     'status' => 'error',
                     'message' => $e->getMessage(),
-                    'row' => $index + 2
+                    'row' => $index + 4
                 ];
             }
         }
@@ -132,6 +225,32 @@ class LetterImportController extends Controller
             'success' => true,
             'data' => $previewData
         ]);
+        } catch (\Exception $e) {
+            Log::error('Import Preview Error', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+                'user_id' => auth()->id(),
+            ]);
+            
+            // Clean up output buffer
+            if (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            restore_error_handler();
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ], 500);
+        } finally {
+            // Always clean up
+            if (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            restore_error_handler();
+        }
     }
 
     public function store(Request $request)
@@ -148,11 +267,12 @@ class LetterImportController extends Controller
                 
                 $details = $item['details'];
                 
-                // Real Generation
+                // Real Generation - use user's branch for import
+                $branchId = $user->branch_id ?? 1;
                 $numberData = $this->numberingService->generateLetterNumber(
                     $user->organization_id,
                     $details['department_id'],
-                    $user->branch_id ?? 1,
+                    $branchId,
                     $details['type_id'],
                     new \DateTime($details['date'])
                 );
@@ -160,30 +280,227 @@ class LetterImportController extends Controller
                 Letter::create([
                     'organization_id' => $user->organization_id,
                     'department_id' => $details['department_id'],
-                    'branch_id' => $user->branch_id,
+                    'branch_id' => $branchId,
                     'letter_type_id' => $details['type_id'],
                     'from_user_id' => $user->id,
-                    'letter_number' => $numberData['number'],
+                    'number' => $numberData['number'], // Main letter number column
+                    'letter_number' => $numberData['number'], // Backup column
                     'sequential_number' => $numberData['sequential_number'],
                     'subject' => $details['subject'],
-                    'content' => 'Imported Letter',
+                    'content' => 'Imported Letter - Dari: ' . ($details['from'] ?? '') . ', Jabatan: ' . ($details['position'] ?? ''),
                     'letter_date' => $details['date'],
                     'to_name' => $details['to'],
-                    'status' => 'approved', // Imported legacy letters usually approved? Or pending?
-                                          // User requirement 6 just says "preview".
-                                          // Assuming imported = historical data = approved.
+                    'to_recipients' => json_encode(['name' => $details['to']]),
+                    'status' => 'approved', // Imported = historical data = approved
                     'is_imported' => true, // Flag for Export Requirement
                 ]);
                 $importedCount++;
             }
             DB::commit();
             
+            Log::info('Import Store - Success', [
+                'imported_count' => $importedCount,
+                'user_id' => $user->id,
+            ]);
+            
             return response()->json(['success' => true, 'count' => $importedCount]);
             
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Import Store Error', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+                'user_id' => auth()->id(),
+            ]);
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Download Excel template for letter import.
+     */
+    public function downloadTemplate()
+    {
+        $user = auth()->user();
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Template Import Surat');
+
+        // ========== ROW 1: Title ==========
+        $sheet->setCellValue('A1', 'TEMPLATE IMPORT SURAT');
+        $sheet->mergeCells('A1:J1');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'size' => 16,
+                'color' => ['rgb' => 'FFFFFF'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '667EEA'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+            ],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(30);
+
+        // ========== ROW 2: Instructions ==========
+        $sheet->setCellValue('A2', 'Petunjuk: Isi data mulai dari baris 4. Nomor surat akan di-generate otomatis oleh sistem. Jangan ubah format kolom.');
+        $sheet->mergeCells('A2:J2');
+        $sheet->getStyle('A2')->applyFromArray([
+            'font' => [
+                'italic' => true,
+                'size' => 10,
+                'color' => ['rgb' => '64748B'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'FEF3C7'],
+            ],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(25);
+
+        // ========== ROW 3: Headers ==========
+        $headers = [
+            'A3' => 'Tanggal',
+            'B3' => 'Jenis',
+            'C3' => 'Cabang',
+            'D3' => 'Perihal',
+            'E3' => 'Kepada',
+            'F3' => 'Dari',
+            'G3' => 'Jabatan',
+            'H3' => 'Menyetujui',
+            'I3' => 'Kode Perusahaan',
+            'J3' => 'Kode Departemen',
+        ];
+        
+        foreach ($headers as $cell => $value) {
+            $sheet->setCellValue($cell, $value);
+        }
+        
+        $sheet->getStyle('A3:J3')->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'color' => ['rgb' => 'FFFFFF'],
+                'size' => 11,
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '667EEA'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                    'color' => ['rgb' => '667EEA'],
+                ],
+            ],
+        ]);
+        $sheet->getRowDimension(3)->setRowHeight(25);
+
+        // ========== ROW 4: Example Data ==========
+        $exampleData = [
+            'A4' => now()->format('Y-m-d'),
+            'B4' => 'SK', // Contoh kode jenis surat
+            'C4' => 'JKT', // Contoh kode cabang
+            'D4' => 'Contoh Perihal Surat',
+            'E4' => 'PT. Contoh Tujuan',
+            'F4' => 'Nama Pengirim',
+            'G4' => 'Manager',
+            'H4' => 'Nama Approver',
+            'I4' => 'YTP', // Contoh kode perusahaan (YTP atau PBA)
+            'J4' => 'IT', // Contoh kode departemen
+        ];
+        
+        foreach ($exampleData as $cell => $value) {
+            $sheet->setCellValue($cell, $value);
+        }
+        
+        $sheet->getStyle('A4:J4')->applyFromArray([
+            'font' => [
+                'italic' => true,
+                'color' => ['rgb' => '94A3B8'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'F1F5F9'],
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                    'color' => ['rgb' => 'E2E8F0'],
+                ],
+            ],
+        ]);
+
+        // ========== Column Widths ==========
+        $sheet->getColumnDimension('A')->setWidth(15); // Tanggal
+        $sheet->getColumnDimension('B')->setWidth(12); // Jenis
+        $sheet->getColumnDimension('C')->setWidth(12); // Cabang
+        $sheet->getColumnDimension('D')->setWidth(40); // Perihal
+        $sheet->getColumnDimension('E')->setWidth(30); // Kepada
+        $sheet->getColumnDimension('F')->setWidth(25); // Dari
+        $sheet->getColumnDimension('G')->setWidth(20); // Jabatan
+        $sheet->getColumnDimension('H')->setWidth(25); // Menyetujui
+        $sheet->getColumnDimension('I')->setWidth(18); // Kode Perusahaan
+        $sheet->getColumnDimension('J')->setWidth(18); // Kode Departemen
+
+        // ========== Sheet 2: Kode Jenis Surat (Reference) ==========
+        $refSheet = $spreadsheet->createSheet();
+        $refSheet->setTitle('Kode Jenis Surat');
+        
+        // Header for reference sheet
+        $refSheet->setCellValue('A1', 'DAFTAR KODE JENIS SURAT');
+        $refSheet->mergeCells('A1:B1');
+        $refSheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 14, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '667EEA']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+        ]);
+        
+        $refSheet->setCellValue('A2', 'Kode');
+        $refSheet->setCellValue('B2', 'Nama Jenis Surat');
+        $refSheet->getStyle('A2:B2')->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E2E8F0']],
+        ]);
+        
+        // Get letter types for reference
+        $letterTypes = LetterType::where('organization_id', $user->organization_id)
+            ->where('is_active', true)
+            ->orderBy('code')
+            ->get(['code', 'name']);
+        
+        $row = 3;
+        foreach ($letterTypes as $type) {
+            $refSheet->setCellValue('A' . $row, $type->code);
+            $refSheet->setCellValue('B' . $row, $type->name);
+            $row++;
+        }
+        
+        $refSheet->getColumnDimension('A')->setWidth(15);
+        $refSheet->getColumnDimension('B')->setWidth(40);
+
+        // Set active sheet back to first
+        $spreadsheet->setActiveSheetIndex(0);
+
+        // Create response
+        $filename = 'template-import-surat-' . now()->format('Y-m-d') . '.xlsx';
+        
+        $writer = new Xlsx($spreadsheet);
+        
+        return response()->streamDownload(function() use ($writer) {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'max-age=0',
+        ]);
     }
 
     private function toRoman($month) {

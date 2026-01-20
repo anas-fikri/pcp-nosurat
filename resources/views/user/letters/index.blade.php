@@ -40,11 +40,14 @@
                     <a href="{{ route('user.letters.index') }}" class="btn btn-outline-secondary">Reset</a>
                 </div>
                 <div class="col-md-3 text-end d-flex justify-content-end gap-2">
+                    <a href="{{ route('admin.letters.import.template') }}" class="btn btn-outline-info" title="Download Template">
+                        <i class="ri-file-download-line me-1"></i> Template
+                    </a>
                     <a href="{{ route('admin.letters.import.index') }}" class="btn btn-outline-success">
-                        <i class="ri-file-excel-2-line me-1"></i> Import Excel
+                        <i class="ri-file-excel-2-line me-1"></i> Import
                     </a>
                     <a href="{{ route('admin.reports.export', ['scope' => 'imported']) }}" class="btn btn-outline-success">
-                        <i class="ri-download-line me-1"></i> Export Excel
+                        <i class="ri-download-line me-1"></i> Export
                     </a>
                     <a href="{{ route('user.letters.create') }}" class="btn btn-success">
                         <i class="ri-add-line me-1"></i> Buat Surat

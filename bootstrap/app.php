@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.only' => \App\Http\Middleware\AdminOnly::class,
             'organization.scope' => \App\Http\Middleware\OrganizationScope::class,
             'department.scope' => \App\Http\Middleware\DepartmentScope::class,
+            'json.cleanup' => \App\Http\Middleware\JsonResponseCleanup::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
