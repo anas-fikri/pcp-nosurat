@@ -283,8 +283,7 @@ class LetterImportController extends Controller
                     'branch_id' => $branchId,
                     'letter_type_id' => $details['type_id'],
                     'from_user_id' => $user->id,
-                    'number' => $numberData['number'], // Main letter number column
-                    'letter_number' => $numberData['number'], // Backup column
+                    'number' => $numberData['number'],
                     'sequential_number' => $numberData['sequential_number'],
                     'subject' => $details['subject'],
                     'content' => 'Imported Letter - Dari: ' . ($details['from'] ?? '') . ', Jabatan: ' . ($details['position'] ?? ''),
