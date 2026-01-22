@@ -208,11 +208,10 @@
                                             onclick="editPosition({{ $position->id }})" title="Edit">
                                         <i class="ri-pencil-line"></i>
                                     </button>
-                                    <form action="{{ route('admin.positions.destroy', $position) }}" method="POST" class="d-inline">
+                                    <form action="{{ route('admin.positions.destroy', $position) }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Jabatan?" data-text="Yakin ingin menghapus jabatan ini?" data-confirm="Ya, Hapus!" data-icon="warning">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-icon btn-soft-danger btn-sm" 
-                                                onclick="return confirm('Yakin ingin menghapus jabatan ini?')" title="Hapus">
+                                        <button type="submit" class="btn btn-icon btn-soft-danger btn-sm" title="Hapus">
                                             <i class="ri-delete-bin-line"></i>
                                         </button>
                                     </form>
@@ -613,6 +612,27 @@ function editPosition(id) {
 // Auto uppercase code input
 document.getElementById('code').addEventListener('input', function(e) {
     e.target.value = e.target.value.toUpperCase();
+});
+
+// SweetAlert2 Confirm Form Handler
+document.querySelectorAll('.swal-confirm-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formEl = this;
+        Swal.fire({
+            title: formEl.dataset.title || 'Konfirmasi',
+            text: formEl.dataset.text || 'Apakah Anda yakin?',
+            icon: formEl.dataset.icon || 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#667eea',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: formEl.dataset.confirm || 'Ya',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) formEl.submit();
+        });
+    });
 });
 </script>
 @endsection

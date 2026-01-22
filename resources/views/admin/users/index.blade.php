@@ -102,7 +102,7 @@
                                             </button>
                                             
                                             @if(auth()->id() !== $user->id)
-                                            <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus user ini?');">
+                                            <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="d-inline swal-confirm-form" data-title="Konfirmasi Hapus" data-text="Apakah Anda yakin ingin menghapus user ini?" data-confirm="Ya, Hapus!" data-icon="warning">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-soft-danger" title="Hapus">
@@ -472,6 +472,27 @@
                         }
                     })
                     .catch(error => console.error('Error loading organizations:', error));
+            });
+
+            // SweetAlert2 Confirm Form Handler
+            document.querySelectorAll('.swal-confirm-form').forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const formEl = this;
+                    Swal.fire({
+                        title: formEl.dataset.title || 'Konfirmasi',
+                        text: formEl.dataset.text || 'Apakah Anda yakin?',
+                        icon: formEl.dataset.icon || 'question',
+                        showCancelButton: true,
+                        confirmButtonColor: '#667eea',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: formEl.dataset.confirm || 'Ya',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true
+                    }).then((result) => {
+                        if (result.isConfirmed) formEl.submit();
+                    });
+                });
             });
         });
     </script>
