@@ -72,6 +72,11 @@
     right: 24px;
     z-index: 9999;
     font-family: 'Inter', sans-serif;
+    cursor: grab;
+    user-select: none;
+}
+.chatbot-widget.dragging {
+    cursor: grabbing;
 }
 
 /* Floating Button */
@@ -470,4 +475,137 @@ function useSuggestion(btn) {
     document.getElementById('chatbot-input').value = btn.textContent;
     document.getElementById('chatbot-send').click();
 }
+
+// Draggable Widget
+(function() {
+    const widget = document.getElementById('chatbot-widget');
+    let isDragging = false;
+    let startX, startY, startLeft, startTop;
+    
+    // Get initial position from localStorage or use default
+    const savedPos = localStorage.getItem('chatbot-position');
+    if (savedPos) {
+        const pos = JSON.parse(savedPos);
+        widget.style.left = pos.left + 'px';
+        widget.style.top = pos.top + 'px';
+        widget.style.right = 'auto';
+        widget.style.bottom = 'auto';
+    }
+    
+    const toggleBtn = document.getElementById('chatbot-toggle');
+    let dragThreshold = 5; // pixels to move before considering it a drag
+    let hasDragged = false;
+    
+    toggleBtn.addEventListener('mousedown', function(e) {
+        // Don't start drag if chat window is open
+        if (document.getElementById('chatbot-window').classList.contains('active')) {
+            return;
+        }
+        isDragging = true;
+        hasDragged = false;
+        widget.classList.add('dragging');
+        startX = e.clientX;
+        startY = e.clientY;
+        const rect = widget.getBoundingClientRect();
+        startLeft = rect.left;
+        startTop = rect.top;
+        e.preventDefault();
+    });
+    
+    document.addEventListener('mousemove', function(e) {
+        if (!isDragging) return;
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        
+        // Check if moved beyond threshold
+        if (Math.abs(deltaX) > dragThreshold || Math.abs(deltaY) > dragThreshold) {
+            hasDragged = true;
+        }
+        
+        if (!hasDragged) return;
+        
+        let newLeft = startLeft + deltaX;
+        let newTop = startTop + deltaY;
+        
+        // Keep within viewport
+        newLeft = Math.max(0, Math.min(newLeft, window.innerWidth - 120));
+        newTop = Math.max(0, Math.min(newTop, window.innerHeight - 120));
+        
+        widget.style.left = newLeft + 'px';
+        widget.style.top = newTop + 'px';
+        widget.style.right = 'auto';
+        widget.style.bottom = 'auto';
+    });
+    
+    document.addEventListener('mouseup', function() {
+        if (isDragging) {
+            isDragging = false;
+            widget.classList.remove('dragging');
+            
+            if (hasDragged) {
+                // Save position to localStorage
+                localStorage.setItem('chatbot-position', JSON.stringify({
+                    left: parseInt(widget.style.left),
+                    top: parseInt(widget.style.top)
+                }));
+            } else {
+                // Just a click, toggle chat window
+                document.getElementById('chatbot-window').classList.toggle('active');
+            }
+        }
+    });
+    
+    // Touch support for mobile
+    toggleBtn.addEventListener('touchstart', function(e) {
+        if (document.getElementById('chatbot-window').classList.contains('active')) {
+            return;
+        }
+        isDragging = true;
+        hasDragged = false;
+        widget.classList.add('dragging');
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        const rect = widget.getBoundingClientRect();
+        startLeft = rect.left;
+        startTop = rect.top;
+    }, { passive: true });
+    
+    document.addEventListener('touchmove', function(e) {
+        if (!isDragging) return;
+        const deltaX = e.touches[0].clientX - startX;
+        const deltaY = e.touches[0].clientY - startY;
+        
+        if (Math.abs(deltaX) > dragThreshold || Math.abs(deltaY) > dragThreshold) {
+            hasDragged = true;
+        }
+        
+        if (!hasDragged) return;
+        
+        let newLeft = startLeft + deltaX;
+        let newTop = startTop + deltaY;
+        
+        newLeft = Math.max(0, Math.min(newLeft, window.innerWidth - 120));
+        newTop = Math.max(0, Math.min(newTop, window.innerHeight - 120));
+        
+        widget.style.left = newLeft + 'px';
+        widget.style.top = newTop + 'px';
+        widget.style.right = 'auto';
+        widget.style.bottom = 'auto';
+    }, { passive: true });
+    
+    document.addEventListener('touchend', function() {
+        if (isDragging) {
+            isDragging = false;
+            widget.classList.remove('dragging');
+            if (hasDragged) {
+                localStorage.setItem('chatbot-position', JSON.stringify({
+                    left: parseInt(widget.style.left),
+                    top: parseInt(widget.style.top)
+                }));
+            } else {
+                document.getElementById('chatbot-window').classList.toggle('active');
+            }
+        }
+    });
+})();
 </script>

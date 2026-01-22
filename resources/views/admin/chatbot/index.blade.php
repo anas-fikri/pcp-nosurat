@@ -135,8 +135,7 @@
                                         onclick="editQna({{ $qna->id }})" title="Edit">
                                     <i class="ri-pencil-line"></i>
                                 </button>
-                                <form action="{{ route('admin.chatbot.destroy', $qna) }}" method="POST" class="d-inline"
-                                      onsubmit="return confirm('Hapus Q&A ini?')">
+                                <form action="{{ route('admin.chatbot.destroy', $qna) }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Q&A?" data-text="Hapus Q&A ini?" data-confirm="Ya, Hapus!" data-icon="warning">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-icon btn-soft-danger btn-sm" title="Hapus">
@@ -283,6 +282,27 @@ document.getElementById('qnaModal').addEventListener('hidden.bs.modal', function
     document.getElementById('qnaForm').reset();
     document.getElementById('priority').value = 50;
     document.getElementById('activeField').style.display = 'none';
+});
+
+// SweetAlert2 Confirm Form Handler
+document.querySelectorAll('.swal-confirm-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formEl = this;
+        Swal.fire({
+            title: formEl.dataset.title || 'Konfirmasi',
+            text: formEl.dataset.text || 'Apakah Anda yakin?',
+            icon: formEl.dataset.icon || 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#667eea',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: formEl.dataset.confirm || 'Ya',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) formEl.submit();
+        });
+    });
 });
 </script>
 @endsection

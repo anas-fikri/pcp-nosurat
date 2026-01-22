@@ -135,14 +135,24 @@ function handleFile(file) {
         if (data.success) {
             showPreview(data.data);
         } else {
-            alert('Gagal: ' + data.message);
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal!',
+                text: data.message,
+                confirmButtonColor: '#667eea'
+            });
             resetUpload();
         }
     })
     .catch(err => {
         document.getElementById('loadingDiv').style.display = 'none';
         console.error('Import Error:', err);
-        alert('Error: ' + err.message);
+        Swal.fire({
+            icon: 'error',
+            title: 'Error!',
+            text: err.message,
+            confirmButtonColor: '#667eea'
+        });
         resetUpload();
     });
 }
@@ -177,25 +187,75 @@ function showPreview(data) {
 }
 
 function processImport() {
-    if (parsedData.length === 0) return alert('Tidak ada data valid untuk diimport');
+    if (parsedData.length === 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Tidak Ada Data!',
+            text: 'Tidak ada data valid untuk diimport',
+            confirmButtonColor: '#667eea'
+        });
+        return;
+    }
 
-    if (!confirm('Apakah Anda yakin ingin mengimport ' + parsedData.length + ' surat? Nomor surat akan digenerate sesuai preview.')) return;
+    Swal.fire({
+        title: 'Konfirmasi Import',
+        html: `Apakah Anda yakin ingin mengimport <strong>${parsedData.length}</strong> surat?<br><small class="text-muted">Nomor surat akan digenerate sesuai preview.</small>`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#667eea',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: '<i class="ri-check-line"></i> Ya, Import!',
+        cancelButtonText: 'Batal',
+        reverseButtons: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // Show loading
+            Swal.fire({
+                title: 'Memproses Import...',
+                html: 'Mohon tunggu sebentar',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
 
-    fetch('{{ route("admin.letters.import.store") }}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({ data: parsedData })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            alert('Berhasil mengimport ' + data.count + ' surat!');
-            window.location.href = "{{ route('admin.letters.import.index') }}"; // Reload
-        } else {
-            alert('Gagal: ' + data.message);
+            fetch('{{ route("admin.letters.import.store") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ data: parsedData })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: 'Berhasil mengimport ' + data.count + ' surat!',
+                        confirmButtonColor: '#667eea'
+                    }).then(() => {
+                        window.location.href = "{{ route('admin.letters.import.index') }}";
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal!',
+                        text: data.message,
+                        confirmButtonColor: '#667eea'
+                    });
+                }
+            })
+            .catch(err => {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: err.message,
+                    confirmButtonColor: '#667eea'
+                });
+            });
         }
     });
 }

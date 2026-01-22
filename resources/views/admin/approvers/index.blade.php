@@ -55,7 +55,7 @@
                                         <a href="{{ route('admin.approvers.edit', $approver) }}" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="ri-edit-line"></i>
                                         </a>
-                                        <form action="{{ route('admin.approvers.destroy', $approver) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus?')">
+                                        <form action="{{ route('admin.approvers.destroy', $approver) }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Approver?" data-text="Yakin ingin menghapus?" data-confirm="Ya, Hapus!" data-icon="warning">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
@@ -80,4 +80,30 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.swal-confirm-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formEl = this;
+            Swal.fire({
+                title: formEl.dataset.title || 'Konfirmasi',
+                text: formEl.dataset.text || 'Apakah Anda yakin?',
+                icon: formEl.dataset.icon || 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#667eea',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: formEl.dataset.confirm || 'Ya',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) formEl.submit();
+            });
+        });
+    });
+});
+</script>
 @endsection

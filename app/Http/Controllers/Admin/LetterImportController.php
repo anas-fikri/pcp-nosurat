@@ -284,14 +284,11 @@ class LetterImportController extends Controller
                     'letter_type_id' => $details['type_id'],
                     'from_user_id' => $user->id,
                     'number' => $numberData['number'],
-                    'sequential_number' => $numberData['sequential_number'],
                     'subject' => $details['subject'],
                     'content' => 'Imported Letter - Dari: ' . ($details['from'] ?? '') . ', Jabatan: ' . ($details['position'] ?? ''),
                     'letter_date' => $details['date'],
-                    'to_name' => $details['to'],
                     'to_recipients' => json_encode(['name' => $details['to']]),
-                    'status' => 'approved', // Imported = historical data = approved
-                    'is_imported' => true, // Flag for Export Requirement
+                    'status' => 'active',
                 ]);
                 $importedCount++;
             }

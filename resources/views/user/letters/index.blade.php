@@ -6,24 +6,49 @@
 
 @section('content')
 <div class="letters-index">
+    {{-- Header with Title & Actions --}}
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h4 class="mb-1">📄 Daftar Surat</h4>
+            <p class="text-muted mb-0">Kelola semua surat di departemen Anda</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <div class="btn-group" role="group">
+                <a href="{{ route('admin.letters.import.template') }}" class="btn btn-outline-primary" title="Download Template">
+                    <i class="ri-file-download-line me-1"></i> Template
+                </a>
+                <a href="{{ route('admin.letters.import.index') }}" class="btn btn-outline-primary" title="Import dari Excel">
+                    <i class="ri-upload-2-line me-1"></i> Import
+                </a>
+                <a href="{{ route('admin.reports.export', ['scope' => 'imported']) }}" class="btn btn-outline-primary" title="Export ke Excel">
+                    <i class="ri-download-2-line me-1"></i> Export
+                </a>
+            </div>
+            <a href="{{ route('user.letters.create') }}" class="btn btn-gradient-primary">
+                <i class="ri-add-line me-1"></i> Buat Surat
+            </a>
+        </div>
+    </div>
+
     {{-- Filters --}}
     <div class="card mb-4">
-        <div class="card-body">
+        <div class="card-body py-3">
             <form action="{{ route('user.letters.index') }}" method="GET" class="row g-3 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label">Status</label>
+                    <label class="form-label small text-muted">Status</label>
                     <select name="status" class="form-select">
                         <option value="">Semua Status</option>
                         <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
                         <option value="pending_approval" {{ request('status') == 'pending_approval' ? 'selected' : '' }}>Menunggu Persetujuan</option>
                         <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Disetujui</option>
+                        <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Aktif</option>
                         <option value="signed" {{ request('status') == 'signed' ? 'selected' : '' }}>Ditandatangani</option>
                         <option value="sent" {{ request('status') == 'sent' ? 'selected' : '' }}>Terkirim</option>
                         <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Jenis Surat</label>
+                    <label class="form-label small text-muted">Jenis Surat</label>
                     <select name="letter_type_id" class="form-select">
                         <option value="">Semua Jenis</option>
                         @foreach($letterTypes as $type)
@@ -35,23 +60,9 @@
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-primary">
-                        <i class="ri-filter-line me-1"></i> Filter
+                        <i class="ri-filter-3-line me-1"></i> Filter
                     </button>
                     <a href="{{ route('user.letters.index') }}" class="btn btn-outline-secondary">Reset</a>
-                </div>
-                <div class="col-md-3 text-end d-flex justify-content-end gap-2">
-                    <a href="{{ route('admin.letters.import.template') }}" class="btn btn-outline-info" title="Download Template">
-                        <i class="ri-file-download-line me-1"></i> Template
-                    </a>
-                    <a href="{{ route('admin.letters.import.index') }}" class="btn btn-outline-success">
-                        <i class="ri-file-excel-2-line me-1"></i> Import
-                    </a>
-                    <a href="{{ route('admin.reports.export', ['scope' => 'imported']) }}" class="btn btn-outline-success">
-                        <i class="ri-download-line me-1"></i> Export
-                    </a>
-                    <a href="{{ route('user.letters.create') }}" class="btn btn-success">
-                        <i class="ri-add-line me-1"></i> Buat Surat
-                    </a>
                 </div>
             </form>
         </div>
@@ -103,7 +114,7 @@
                                     <a href="{{ route('user.letters.edit', $letter) }}" class="btn btn-outline-warning" title="Edit">
                                         <i class="ri-pencil-line"></i>
                                     </a>
-                                    <form action="{{ route('user.letters.destroy', $letter) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus surat ini?');">
+                                    <form action="{{ route('user.letters.destroy', $letter) }}" method="POST" class="d-inline swal-confirm-form" data-title="Konfirmasi Hapus" data-text="Yakin ingin menghapus surat ini?" data-confirm="Ya, Hapus!" data-icon="warning">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-outline-danger" title="Hapus">
@@ -179,13 +190,47 @@ document.addEventListener('DOMContentLoaded', function() {
         confirmButtonColor: '#dc3545'
     });
     @endif
+
+    // SweetAlert2 Confirm Form Handler
+    document.querySelectorAll('.swal-confirm-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formEl = this;
+            Swal.fire({
+                title: formEl.dataset.title || 'Konfirmasi',
+                text: formEl.dataset.text || 'Apakah Anda yakin?',
+                icon: formEl.dataset.icon || 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#667eea',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: formEl.dataset.confirm || 'Ya',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) formEl.submit();
+            });
+        });
+    });
 });
-</script>
 <style>
 .text-gradient {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+}
+.btn-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    padding: 0.6rem 1.25rem;
+    border-radius: 10px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+.btn-gradient-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.35);
+    color: white;
 }
 </style>
 @endsection

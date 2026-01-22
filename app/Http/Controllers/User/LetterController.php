@@ -37,11 +37,9 @@ class LetterController extends Controller
         $query = Letter::with(['letterType', 'department', 'branch', 'fromUser'])
             ->where('organization_id', $user->organization_id);
 
-        // Filter: show only user's own letters unless admin/manager
-        if ($user->isRegularUser()) {
-            $query->where('from_user_id', $user->id);
-        } elseif (!$user->isSuperAdmin() && !$user->isAdmin()) {
-            // Department managers can see department letters
+        // Super Admin & Admin: see all letters in organization
+        // Regular Users: see all letters in their department
+        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
             $query->where('department_id', $user->department_id);
         }
 

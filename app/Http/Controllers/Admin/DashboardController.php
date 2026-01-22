@@ -40,10 +40,14 @@ class DashboardController extends Controller
             ];
         }
 
-        // Get letter count per department from legacy nosurat table
+        // Get letter count per department (join with departments table)
         $departmentLetterStats = DB::table('nosurat')
-            ->select('departemen', DB::raw('count(*) as count'))
-            ->groupBy('departemen')
+            ->leftJoin('departments', 'nosurat.department_id', '=', 'departments.id')
+            ->select(
+                DB::raw('COALESCE(departments.name, nosurat.departemen, "Tidak diketahui") as departemen'),
+                DB::raw('count(*) as count')
+            )
+            ->groupBy('departments.name', 'nosurat.departemen')
             ->orderBy('count', 'desc')
             ->limit(10)
             ->get();

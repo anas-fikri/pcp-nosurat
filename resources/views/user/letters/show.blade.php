@@ -144,7 +144,7 @@
                     <div class="d-grid gap-2">
                         @inject('approvalService', 'App\Services\LetterApprovalService')
                         @if($approvalService->canApprove(auth()->user(), $letter))
-                            <form action="{{ route('user.letters.approve', $letter) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menyetujui surat ini?');">
+                            <form action="{{ route('user.letters.approve', $letter) }}" method="POST" class="swal-confirm-form" data-title="Konfirmasi Persetujuan" data-text="Apakah Anda yakin ingin menyetujui surat ini?" data-confirm="Ya, Setujui!">
                                 @csrf
                                 <button type="submit" class="btn btn-success w-100">
                                     <i class="ri-check-double-line me-1"></i> Setujui Surat
@@ -155,7 +155,7 @@
                         <a href="{{ route('user.letters.edit', $letter) }}" class="btn btn-warning">
                             <i class="ri-pencil-line me-1"></i> Edit Surat
                         </a>
-                        <form action="{{ route('user.letters.destroy', $letter) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus surat ini?');">
+                        <form action="{{ route('user.letters.destroy', $letter) }}" method="POST" class="swal-confirm-form" data-title="Konfirmasi Hapus" data-text="Yakin ingin menghapus surat ini?" data-confirm="Ya, Hapus!" data-icon="warning">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger w-100">
@@ -237,4 +237,37 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.swal-confirm-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formEl = this;
+            const title = formEl.dataset.title || 'Konfirmasi';
+            const text = formEl.dataset.text || 'Apakah Anda yakin?';
+            const confirmText = formEl.dataset.confirm || 'Ya';
+            const icon = formEl.dataset.icon || 'question';
+            
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: icon,
+                showCancelButton: true,
+                confirmButtonColor: '#667eea',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: confirmText,
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    formEl.submit();
+                }
+            });
+        });
+    });
+});
+</script>
 @endsection

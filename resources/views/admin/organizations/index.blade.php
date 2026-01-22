@@ -81,7 +81,7 @@
                             <i class="ri-pencil-line me-1"></i> Edit
                         </a>
                         @if(auth()->user()->isSuperAdmin())
-                        <form action="{{ route('admin.organizations.destroy', $org) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus organisasi ini?');">
+                        <form action="{{ route('admin.organizations.destroy', $org) }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Organisasi?" data-text="Yakin ingin menghapus organisasi ini?" data-confirm="Ya, Hapus!" data-icon="warning">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-soft-danger btn-sm">
@@ -127,4 +127,30 @@
     font-weight: 700;
 }
 </style>
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.swal-confirm-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formEl = this;
+            Swal.fire({
+                title: formEl.dataset.title || 'Konfirmasi',
+                text: formEl.dataset.text || 'Apakah Anda yakin?',
+                icon: formEl.dataset.icon || 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#667eea',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: formEl.dataset.confirm || 'Ya',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) formEl.submit();
+            });
+        });
+    });
+});
+</script>
+@endsection
 @endsection

@@ -59,11 +59,11 @@
                                 </div>
                                 @if(!empty($settings['logo']))
                                 <div class="col-auto">
-                                    <form action="{{ route('admin.settings.logo.remove') }}" method="POST" class="d-inline">
+                                    <form action="{{ route('admin.settings.logo.remove') }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Logo?" data-text="Logo akan dihapus permanen" data-confirm="Ya, Hapus!" data-icon="warning">
                                         @csrf
                                         @method('DELETE')
                                         <input type="hidden" name="type" value="logo">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Hapus logo?')">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">
                                             <i class="ri-delete-bin-line"></i>
                                         </button>
                                     </form>
@@ -94,11 +94,11 @@
                                 </div>
                                 @if(!empty($settings['logo_dark']))
                                 <div class="col-auto">
-                                    <form action="{{ route('admin.settings.logo.remove') }}" method="POST" class="d-inline">
+                                    <form action="{{ route('admin.settings.logo.remove') }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Logo?" data-text="Logo akan dihapus permanen" data-confirm="Ya, Hapus!" data-icon="warning">
                                         @csrf
                                         @method('DELETE')
                                         <input type="hidden" name="type" value="logo_dark">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Hapus logo?')">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">
                                             <i class="ri-delete-bin-line"></i>
                                         </button>
                                     </form>
@@ -129,11 +129,11 @@
                                 </div>
                                 @if(!empty($settings['favicon']))
                                 <div class="col-auto">
-                                    <form action="{{ route('admin.settings.logo.remove') }}" method="POST" class="d-inline">
+                                    <form action="{{ route('admin.settings.logo.remove') }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Favicon?" data-text="Favicon akan dihapus permanen" data-confirm="Ya, Hapus!" data-icon="warning">
                                         @csrf
                                         @method('DELETE')
                                         <input type="hidden" name="type" value="favicon">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Hapus favicon?')">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">
                                             <i class="ri-delete-bin-line"></i>
                                         </button>
                                     </form>
@@ -227,4 +227,30 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.swal-confirm-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formEl = this;
+            Swal.fire({
+                title: formEl.dataset.title || 'Konfirmasi',
+                text: formEl.dataset.text || 'Apakah Anda yakin?',
+                icon: formEl.dataset.icon || 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#667eea',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: formEl.dataset.confirm || 'Ya',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) formEl.submit();
+            });
+        });
+    });
+});
+</script>
 @endsection
