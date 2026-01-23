@@ -74,11 +74,11 @@
                                         </td>
                                         <td>
                                             @if ($user->is_super_admin)
-                                                <span class="badge badge-soft-danger px-2 py-1 fs-11">Super Admin</span>
+                                                <span class="badge bg-danger px-2 py-1 fs-11">Super Admin</span>
                                             @elseif($user->is_admin)
-                                                <span class="badge badge-soft-warning px-2 py-1 fs-11 text-warning">Admin</span>
+                                                <span class="badge bg-warning text-dark px-2 py-1 fs-11">Admin</span>
                                             @else
-                                                <span class="badge badge-soft-info px-2 py-1 fs-11">User</span>
+                                                <span class="badge bg-info px-2 py-1 fs-11">User</span>
                                             @endif
                                         </td>
                                         <td>
@@ -90,8 +90,13 @@
                                         </td>
                                         <td>
                                             <div class="d-flex flex-column">
-                                                <span class="fw-medium">{{ $user->organization->name ?? '-' }}</span>
-                                                <small class="text-muted">{{ $user->department->name ?? '-' }}</small>
+                                                @if($user->organizations->count() > 1)
+                                                    <span class="fw-medium text-success"><i class="ri-global-line me-1"></i>Semua Organisasi</span>
+                                                    <small class="text-muted">{{ $user->organizations->count() }} organisasi</small>
+                                                @else
+                                                    <span class="fw-medium">{{ $user->organization->name ?? '-' }}</span>
+                                                    <small class="text-muted">{{ $user->department->name ?? '-' }}</small>
+                                                @endif
                                             </div>
                                         </td>
                                         <td class="text-end pe-4">
@@ -140,8 +145,6 @@
             </div>
         </div>
     </div>
-
-    @include('partials.bottom-wrapper')
 
     <!-- Add User Modal -->
     <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
@@ -436,7 +439,6 @@
                 document.getElementById('edit_username_display').textContent = user.username;
                 document.getElementById('edit_name').value = user.name;
                 document.getElementById('edit_is_active').value = user.is_active ? '1' : '0';
-                document.getElementById('edit_organization_id').value = user.organization_id || '';
                 document.getElementById('edit_department_id').value = user.department_id || '';
                 document.getElementById('edit_position_id').value = user.position_id || '';
                 
@@ -446,10 +448,19 @@
                 else if (user.is_admin) role = 'admin';
                 document.getElementById('edit_role').value = role;
 
-                // Load user organizations from server
+                // Total active organizations count
+                const totalOrganizations = {{ $organizations->count() }};
+                
+                // Reset organization dropdown and multi org container
+                document.getElementById('edit_organization_id').value = '';
+                document.getElementById('edit_multi_org_container').style.display = 'none';
+
+                // Load user organizations from server FIRST, then set dropdown
                 fetch('/admin/users/' + user.id + '/organizations')
                     .then(response => response.json())
                     .then(data => {
+                        console.log('User organizations:', data, 'Total orgs:', totalOrganizations);
+                        
                         // Uncheck all checkboxes first
                         document.querySelectorAll('.edit-org-checkbox').forEach(cb => {
                             cb.checked = false;
@@ -464,14 +475,24 @@
                                 }
                             });
 
-                            // Show multi org container if user has multiple orgs
-                            if (data.length > 1 || (data.length === 1 && !user.organization_id)) {
+                            // Show "Semua Organisasi" if user has multiple orgs (> 1)
+                            if (data.length > 1) {
                                 document.getElementById('edit_organization_id').value = 'all';
                                 document.getElementById('edit_multi_org_container').style.display = 'block';
+                            } else {
+                                // Single org - set the dropdown to that org
+                                document.getElementById('edit_organization_id').value = data[0];
                             }
+                        } else {
+                            // No orgs in pivot table, fallback to user's primary organization_id
+                            document.getElementById('edit_organization_id').value = user.organization_id || '';
                         }
                     })
-                    .catch(error => console.error('Error loading organizations:', error));
+                    .catch(error => {
+                        console.error('Error loading organizations:', error);
+                        // Fallback to user's primary organization_id on error
+                        document.getElementById('edit_organization_id').value = user.organization_id || '';
+                    });
             });
 
             // SweetAlert2 Confirm Form Handler
