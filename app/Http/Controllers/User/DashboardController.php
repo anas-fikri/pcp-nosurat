@@ -15,25 +15,44 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
+        // Build base query for regular users (filter by department)
+        // Super Admin & Admin see all, regular users see only their department
+        $baseQuery = \App\Models\Letter::query();
+        
+        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
+            // Regular users: filter by their department
+            $baseQuery->where(function($q) use ($user) {
+                $q->where('department_id', $user->department_id)
+                  ->orWhere('departemen', $user->department?->name ?? $user->departemen);
+            });
+        }
+
         // Get stats
         $stats = [
-            'total' => \App\Models\Letter::count(),
-            'this_month' => \App\Models\Letter::whereMonth('letter_date', now()->month)
+            'total' => (clone $baseQuery)->count(),
+            'this_month' => (clone $baseQuery)->whereMonth('letter_date', now()->month)
                 ->whereYear('letter_date', now()->year)
                 ->count(),
-            'active' => \App\Models\Letter::where('status', 'active')->count(),
+            'active' => (clone $baseQuery)->where('status', 'active')->count(),
         ];
         
         // Get monthly stats
         $monthlyStats = [];
         for ($i = 1; $i <= 12; $i++) {
-            $monthlyStats[] = \App\Models\Letter::whereMonth('letter_date', $i)
+            $monthlyStats[] = (clone $baseQuery)->whereMonth('letter_date', $i)
                 ->whereYear('letter_date', now()->year)
                 ->count();
         }
         
         // Get letter type distribution
-        $letterTypeStats = \App\Models\LetterType::withCount('letters')
+        $letterTypeStats = \App\Models\LetterType::withCount(['letters' => function($q) use ($user) {
+                if (!$user->isSuperAdmin() && !$user->isAdmin()) {
+                    $q->where(function($subQ) use ($user) {
+                        $subQ->where('department_id', $user->department_id)
+                             ->orWhere('departemen', $user->department?->name ?? $user->departemen);
+                    });
+                }
+            }])
             ->orderBy('letters_count', 'desc')
             ->limit(6)
             ->get()
@@ -48,7 +67,7 @@ class DashboardController extends Controller
             ->toArray();
         
         // Get recent letters with relationships
-        $recentLetters = \App\Models\Letter::with(['letterType', 'fromUser'])
+        $recentLetters = (clone $baseQuery)->with(['letterType', 'fromUser'])
             ->orderBy('created_at', 'desc')
             ->limit(10)
             ->get();
