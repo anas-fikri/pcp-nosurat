@@ -50,6 +50,7 @@
                                 <tr>
                                     <th>Status</th>
                                     <th>Tanggal</th>
+                                    <th>Jenis Surat</th>
                                     <th>Perihal</th>
                                     <th>Tujuan</th>
                                     <th>Simulasi Nomor</th>
@@ -170,13 +171,14 @@ function showPreview(data) {
         if (row.status === 'error') {
             tr.innerHTML = `
                 <td><span class="badge bg-danger">Error</span></td>
-                <td colspan="4" class="text-danger small">${row.message} (Row ${row.row})</td>
+                <td colspan="5" class="text-danger small">${row.message} (Row ${row.row})</td>
             `;
         } else {
             let details = row.details;
             tr.innerHTML = `
                 <td><span class="badge bg-success">Valid</span></td>
                 <td>${details.date}</td>
+                <td><span class="badge bg-light text-dark">${details.type_code || '-'}</span> <small class="text-muted">${details.type_name || ''}</small></td>
                 <td class="text-truncate" style="max-width: 200px;">${details.subject}</td>
                 <td>${details.to}</td>
                 <td class="fw-bold text-primary">${row.generated_number}</td>
