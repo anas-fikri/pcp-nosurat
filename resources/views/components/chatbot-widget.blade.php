@@ -563,7 +563,7 @@ function useSuggestion(btn) {
         isDragging = true;
         hasDragged = false;
         widget.classList.add('dragging');
-        startX = e.touches[0].clientX;
+        startX = e.touches[0].clientX; 
         startY = e.touches[0].clientY;
         const rect = widget.getBoundingClientRect();
         startLeft = rect.left;

@@ -128,6 +128,15 @@ class UserManagementController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        // Handle "all" organization selection
+        $orgId = $request->organization_id;
+        $isAllOrg = ($orgId === 'all');
+        
+        // If "all" is selected, we set first organization as primary for reference
+        if ($isAllOrg) {
+            $request->merge(['organization_id' => Organization::first()?->id]);
+        }
+
         $validated = $request->validate([
             'role' => 'required|in:user,admin,super_admin',
             'is_active' => 'boolean',
@@ -142,8 +151,8 @@ class UserManagementController extends Controller
         $updateData = [
             'is_active' => $request->boolean('is_active'),
             'organization_id' => $validated['organization_id'],
-            'department_id' => $validated['department_id'],
-            'position_id' => $validated['position_id'],
+            'department_id' => $validated['department_id'] ?? null,
+            'position_id' => $validated['position_id'] ?? null,
         ];
 
         // Handle Role
@@ -170,8 +179,12 @@ class UserManagementController extends Controller
 
         $user->update($updateData);
 
-        // Sync multiple organizations if provided
-        if (!empty($validated['organization_ids'])) {
+        // Sync multiple organizations if "all" was selected or organization_ids provided
+        if ($isAllOrg) {
+            // Sync all active organizations
+            $allOrgIds = Organization::where('is_active', true)->pluck('id')->toArray();
+            $user->organizations()->sync($allOrgIds);
+        } elseif (!empty($validated['organization_ids'])) {
             $user->organizations()->sync($validated['organization_ids']);
         }
 
@@ -198,7 +211,11 @@ class UserManagementController extends Controller
      */
     public function getUserOrganizations(User $user)
     {
-        $organizationIds = $user->organizations()->pluck('id')->toArray();
-        return response()->json($organizationIds);
+        try {
+            $organizationIds = $user->organizations()->pluck('organizations.id')->toArray();
+            return response()->json($organizationIds);
+        } catch (\Exception $e) {
+            return response()->json([], 200);
+        }
     }
 }

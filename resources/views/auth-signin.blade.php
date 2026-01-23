@@ -417,28 +417,6 @@
                         Masuk ke Dashboard
                     </button>
                 </form>
-                
-                <div class="demo-credentials">
-                    <h6><i class="ri-information-line"></i> Demo Credentials</h6>
-                    <div class="credential-item">
-                        <div>
-                            <span class="badge-role badge-super">Super Admin</span>
-                        </div>
-                        <div class="credential-info">superadmin / password</div>
-                    </div>
-                    <div class="credential-item">
-                        <div>
-                            <span class="badge-role badge-admin">Admin</span>
-                        </div>
-                        <div class="credential-info">admin.ytp / password</div>
-                    </div>
-                    <div class="credential-item">
-                        <div>
-                            <span class="badge-role badge-user">User</span>
-                        </div>
-                        <div class="credential-info">user.ytp / password</div>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
