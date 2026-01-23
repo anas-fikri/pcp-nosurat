@@ -201,6 +201,8 @@ class LetterImportController extends Controller
                         'position' => $jabatan,
                         'approver' => $menyetujui,
                         'type_id' => $type->id,
+                        'type_code' => $type->code,
+                        'type_name' => $type->name,
                         'branch_code' => $branchCode, // Store branch code as string
                         'department_id' => $deptId,
                         'company_code' => $kodePerusahaan, // Store company code (YTP, PBA)
