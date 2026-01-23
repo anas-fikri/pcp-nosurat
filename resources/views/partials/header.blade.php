@@ -36,7 +36,7 @@
           <!-- Search Input for Desktop -->
           <form class="d-none d-sm-block header-search" data-bs-toggle="dropdown" aria-expanded="false">
             <div class="form-icon">
-              <input type="search" class="form-control form-control-icon" id="firstNameLayout4" placeholder="Search in Herozi" required>
+              <input type="search" class="form-control form-control-icon" id="firstNameLayout4" placeholder="Search" required>
               <i class="ri-search-2-line text-muted"></i>
             </div>
           </form>
