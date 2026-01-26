@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'admin.only' => \App\Http\Middleware\AdminOnly::class,
+            'super.admin.only' => \App\Http\Middleware\SuperAdminOnly::class,
             'organization.scope' => \App\Http\Middleware\OrganizationScope::class,
             'department.scope' => \App\Http\Middleware\DepartmentScope::class,
             'json.cleanup' => \App\Http\Middleware\JsonResponseCleanup::class,

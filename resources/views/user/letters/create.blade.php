@@ -173,9 +173,9 @@
                     </div>
                     <div class="card-body">
                         <div class="d-grid gap-2">
-                            <button type="submit" name="status" value="draft" class="btn btn-outline-secondary">
+                            <!-- <button type="submit" name="status" value="draft" class="btn btn-outline-secondary">
                                 <i class="ri-draft-line me-1"></i> Simpan sebagai Draft
-                            </button>
+                            </button> -->
                             <button type="submit" name="status" value="pending_approval" class="btn btn-primary">
                                 <i class="ri-send-plane-line me-1"></i> Kirim
                             </button>

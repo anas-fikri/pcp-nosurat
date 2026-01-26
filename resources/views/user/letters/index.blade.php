@@ -34,20 +34,7 @@
     <div class="card mb-4">
         <div class="card-body py-3">
             <form action="{{ route('user.letters.index') }}" method="GET" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label small text-muted">Status</label>
-                    <select name="status" class="form-select">
-                        <option value="">Semua Status</option>
-                        <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
-                        <option value="pending_approval" {{ request('status') == 'pending_approval' ? 'selected' : '' }}>Menunggu Persetujuan</option>
-                        <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Disetujui</option>
-                        <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Aktif</option>
-                        <option value="signed" {{ request('status') == 'signed' ? 'selected' : '' }}>Ditandatangani</option>
-                        <option value="sent" {{ request('status') == 'sent' ? 'selected' : '' }}>Terkirim</option>
-                        <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <label class="form-label small text-muted">Jenis Surat</label>
                     <select name="letter_type_id" class="form-select">
                         <option value="">Semua Jenis</option>
@@ -58,7 +45,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <button type="submit" class="btn btn-primary">
                         <i class="ri-filter-3-line me-1"></i> Filter
                     </button>

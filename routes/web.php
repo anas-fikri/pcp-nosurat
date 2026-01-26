@@ -34,9 +34,14 @@ Route::middleware(['auth'])->group(function () {
     
     /*
     |--------------------------------------------------------------------------
-    | Admin Routes (Master Data Only) - Requires admin.only middleware
+    | Admin Routes - Split by permission level
     |--------------------------------------------------------------------------
+    | Admin can access: User Management, Chatbot Q&A
+    | Super Admin can access: All Master Data + Admin features
+    |
     */
+    
+    // Admin Routes - User Management & Chatbot Q&A
     Route::middleware(['App\Http\Middleware\AdminOnly'])
         ->prefix('admin')
         ->name('admin.')
@@ -45,24 +50,11 @@ Route::middleware(['auth'])->group(function () {
             // Admin Dashboard
             Route::get('dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
             
-            // Master Data Resources
-            Route::resource('organizations', Admin\OrganizationController::class);
-            Route::resource('departments', Admin\DepartmentController::class);
-            Route::resource('branches', Admin\BranchController::class);
-            Route::resource('letter-types', Admin\LetterTypeController::class);
-            Route::resource('positions', Admin\PositionController::class)->except(['create', 'show']);
-            Route::resource('approvers', Admin\ApproverController::class)->except(['show']);
-            
-            // User Management
+            // User Management (Admin & Super Admin)
             Route::resource('users', Admin\UserManagementController::class)->except(['create', 'show']);
             Route::get('users/{user}/organizations', [Admin\UserManagementController::class, 'getUserOrganizations'])->name('users.organizations');
 
-            // Reports Index (Admin Only)
-            Route::prefix('reports')->name('reports.')->group(function () {
-                Route::get('/', [Admin\ReportController::class, 'index'])->name('index');
-            });
-
-            // Chatbot Q&A Management
+            // Chatbot Q&A Management (Admin & Super Admin)
             Route::prefix('chatbot')->name('chatbot.')->group(function () {
                 Route::get('/', [Admin\ChatbotController::class, 'index'])->name('index');
                 Route::post('/', [Admin\ChatbotController::class, 'store'])->name('store');
@@ -73,8 +65,28 @@ Route::middleware(['auth'])->group(function () {
                 Route::put('/{chatbot}', [Admin\ChatbotController::class, 'update'])->name('update');
                 Route::delete('/{chatbot}', [Admin\ChatbotController::class, 'destroy'])->name('destroy');
             });
+        });
 
-            // Settings
+    // Super Admin Only Routes - Master Data & Full System Access
+    Route::middleware(['App\Http\Middleware\SuperAdminOnly'])
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function () {
+            
+            // Master Data Resources (Super Admin Only)
+            Route::resource('organizations', Admin\OrganizationController::class);
+            Route::resource('departments', Admin\DepartmentController::class);
+            Route::resource('branches', Admin\BranchController::class);
+            Route::resource('letter-types', Admin\LetterTypeController::class);
+            Route::resource('positions', Admin\PositionController::class)->except(['create', 'show']);
+            Route::resource('approvers', Admin\ApproverController::class)->except(['show']);
+
+            // Reports Index (Super Admin Only)
+            Route::prefix('reports')->name('reports.')->group(function () {
+                Route::get('/', [Admin\ReportController::class, 'index'])->name('index');
+            });
+
+            // Settings (Super Admin Only)
             Route::prefix('settings')->name('settings.')->group(function () {
                 Route::get('/', [Admin\SettingsController::class, 'index'])->name('index');
                 Route::get('/logo', [Admin\SettingsController::class, 'logo'])->name('logo');
