@@ -188,7 +188,9 @@
                                 <select class="form-select" name="role" required>
                                     <option value="user">User</option>
                                     <option value="admin">Admin</option>
+                                    @if(auth()->user()->isSuperAdmin())
                                     <option value="super_admin">Super Admin</option>
+                                    @endif
                                 </select>
                             </div>
                         </div>
@@ -286,7 +288,9 @@
                                 <select class="form-select" name="role" id="edit_role">
                                     <option value="user">User</option>
                                     <option value="admin">Admin</option>
+                                    @if(auth()->user()->isSuperAdmin())
                                     <option value="super_admin">Super Admin</option>
+                                    @endif
                                 </select>
                             </div>
 
