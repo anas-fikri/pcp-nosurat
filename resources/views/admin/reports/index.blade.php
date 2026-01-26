@@ -73,11 +73,11 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center">
                         <div class="stat-icon bg-success bg-opacity-10">
-                            <i class="ri-checkbox-circle-line text-success"></i>
+                            <i class="ri-calendar-check-line text-success"></i>
                         </div>
                         <div class="ms-3">
-                            <h3 class="mb-0 fw-bold counter">{{ $summary['by_status']['signed'] ?? 0 }}</h3>
-                            <p class="text-muted mb-0">Selesai</p>
+                            <h3 class="mb-0 fw-bold counter">{{ $summary['this_month'] ?? 0 }}</h3>
+                            <p class="text-muted mb-0">Bulan Ini</p>
                         </div>
                     </div>
                 </div>
@@ -88,11 +88,11 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center">
                         <div class="stat-icon bg-warning bg-opacity-10">
-                            <i class="ri-time-line text-warning"></i>
+                            <i class="ri-file-copy-line text-warning"></i>
                         </div>
                         <div class="ms-3">
-                            <h3 class="mb-0 fw-bold counter">{{ ($summary['by_status']['draft'] ?? 0) + ($summary['by_status']['submitted'] ?? 0) + ($summary['by_status']['approved'] ?? 0) }}</h3>
-                            <p class="text-muted mb-0">Dalam Proses</p>
+                            <h3 class="mb-0 fw-bold counter">{{ is_countable($letterTypeDistribution) ? count($letterTypeDistribution) : 0 }}</h3>
+                            <p class="text-muted mb-0">Jenis Surat</p>
                         </div>
                     </div>
                 </div>
@@ -103,11 +103,11 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center">
                         <div class="stat-icon bg-info bg-opacity-10">
-                            <i class="ri-percent-line text-info"></i>
+                            <i class="ri-building-line text-info"></i>
                         </div>
                         <div class="ms-3">
-                            <h3 class="mb-0 fw-bold">{{ $summary['completion_rate'] }}%</h3>
-                            <p class="text-muted mb-0">Tingkat Selesai</p>
+                            <h3 class="mb-0 fw-bold counter">{{ is_countable($departmentStats) ? count($departmentStats) : 0 }}</h3>
+                            <p class="text-muted mb-0">Departemen</p>
                         </div>
                     </div>
                 </div>
@@ -123,7 +123,7 @@
                     <h5 class="mb-0"><i class="ri-line-chart-line me-2 text-primary"></i>Tren Bulanan {{ now()->year }}</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="monthlyTrendChart" height="300"></canvas>
+                    <canvas id="monthlyTrendChart" height="200"></canvas>
                 </div>
             </div>
         </div>
@@ -132,10 +132,10 @@
         <div class="col-lg-4 mb-4">
             <div class="card card-modern h-100">
                 <div class="card-header bg-transparent border-0">
-                    <h5 class="mb-0"><i class="ri-pie-chart-line me-2 text-primary"></i>Status Surat</h5>
+                    <h5 class="mb-0"><i class="ri-pie-chart-line me-2 text-primary"></i>Jenis Surat</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="statusChart" height="300"></canvas>
+                    <canvas id="letterTypeChart" height="200"></canvas>
                 </div>
             </div>
         </div>
@@ -374,7 +374,8 @@ new Chart(document.getElementById('monthlyTrendChart'), {
     },
     options: {
         responsive: true,
-        maintainAspectRatio: false,
+        maintainAspectRatio: true,
+        aspectRatio: 2.5,
         plugins: {
             legend: { display: false }
         },
@@ -387,34 +388,40 @@ new Chart(document.getElementById('monthlyTrendChart'), {
     }
 });
 
-// Status Distribution Chart
-const statusData = @json($summary['by_status']);
-new Chart(document.getElementById('statusChart'), {
+// Letter Type Distribution Chart
+const letterTypeData = @json($letterTypeDistribution);
+console.log('Letter Type Data:', letterTypeData); // Debug log
+
+// Prepare data - handle both empty and populated cases
+let letterTypeLabels = [];
+let letterTypeValues = [];
+let letterTypeColors = ['#667eea', '#38ef7d', '#f093fb', '#4facfe', '#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3'];
+
+if (letterTypeData && letterTypeData.length > 0) {
+    letterTypeLabels = letterTypeData.map(item => item.letter_type?.code || item.letter_type?.name || 'Unknown');
+    letterTypeValues = letterTypeData.map(item => item.count || 0);
+} else {
+    // Default data jika kosong
+    letterTypeLabels = ['Belum ada data'];
+    letterTypeValues = [1];
+    letterTypeColors = ['#e2e8f0'];
+}
+
+new Chart(document.getElementById('letterTypeChart'), {
     type: 'doughnut',
     data: {
-        labels: ['Draft', 'Submitted', 'Approved', 'Signed', 'Rejected'],
+        labels: letterTypeLabels,
         datasets: [{
-            data: [
-                statusData.draft || 0,
-                statusData.submitted || 0,
-                statusData.approved || 0,
-                statusData.signed || 0,
-                statusData.rejected || 0
-            ],
-            backgroundColor: [
-                '#94a3b8',
-                '#f59e0b',
-                '#3b82f6',
-                '#10b981',
-                '#ef4444'
-            ],
+            data: letterTypeValues,
+            backgroundColor: letterTypeColors.slice(0, letterTypeLabels.length),
             borderWidth: 0,
             hoverOffset: 10
         }]
     },
     options: {
         responsive: true,
-        maintainAspectRatio: false,
+        maintainAspectRatio: true,
+        aspectRatio: 1.2,
         cutout: '65%',
         plugins: {
             legend: {

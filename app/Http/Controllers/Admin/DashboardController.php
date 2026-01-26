@@ -28,12 +28,11 @@ class DashboardController extends Controller
                 'departments' => Department::count(),
                 'branches' => Branch::count(),
                 'users' => User::count(),
-                'letters' => DB::table('nosurat')->count(),
+                'letters' => Letter::count(),
             ];
             
-            // Get letter count per department (join with departments table)
-            $departmentLetterStats = DB::table('nosurat')
-                ->leftJoin('departments', 'nosurat.department_id', '=', 'departments.id')
+            // Get letter count per department (all departments)
+            $departmentLetterStats = Letter::leftJoin('departments', 'nosurat.department_id', '=', 'departments.id')
                 ->select(
                     DB::raw('COALESCE(departments.name, nosurat.departemen, "Tidak diketahui") as departemen'),
                     DB::raw('count(*) as count')
@@ -43,33 +42,30 @@ class DashboardController extends Controller
                 ->limit(10)
                 ->get();
         } else {
-            // Admin: Limited to their department data
+            // Admin: Limited to their department data only
             $deptId = $user->department_id;
-            $orgId = $user->organization_id;
+            $deptName = $user->department?->name;
             
             $stats = [
                 'organizations' => 1, // Only their organization
                 'departments' => 1, // Only their department
-                'branches' => Branch::where('organization_id', $orgId)->count(),
+                'branches' => Branch::where('organization_id', $user->organization_id)->count(),
                 'users' => User::where('department_id', $deptId)->count(),
-                'letters' => DB::table('nosurat')
-                    ->where(function($q) use ($user) {
-                        $q->where('department_id', $user->department_id)
-                          ->orWhere('departemen', $user->department?->name ?? $user->departemen);
-                    })
-                    ->count(),
+                'letters' => Letter::where(function($q) use ($deptId, $deptName) {
+                    $q->where('department_id', $deptId)
+                      ->orWhere('departemen', $deptName);
+                })->count(),
             ];
             
-            // Get letter count per department (only their department)
-            $departmentLetterStats = DB::table('nosurat')
-                ->leftJoin('departments', 'nosurat.department_id', '=', 'departments.id')
+            // Get letter count for their department only
+            $departmentLetterStats = Letter::leftJoin('departments', 'nosurat.department_id', '=', 'departments.id')
                 ->select(
                     DB::raw('COALESCE(departments.name, nosurat.departemen, "Tidak diketahui") as departemen'),
                     DB::raw('count(*) as count')
                 )
-                ->where(function($q) use ($user) {
-                    $q->where('nosurat.department_id', $user->department_id)
-                      ->orWhere('nosurat.departemen', $user->department?->name ?? $user->departemen);
+                ->where(function($q) use ($deptId, $deptName) {
+                    $q->where('nosurat.department_id', $deptId)
+                      ->orWhere('nosurat.departemen', $deptName);
                 })
                 ->groupBy('departments.name', 'nosurat.departemen')
                 ->orderBy('count', 'desc')

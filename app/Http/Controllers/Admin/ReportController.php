@@ -33,12 +33,17 @@ class ReportController extends Controller
         $endDate = $request->get('end_date', now()->format('Y-m-d'));
         $departmentId = $request->get('department_id');
 
+        // For admin (non-super admin), force filter to their department only
+        if (!$user->isSuperAdmin() && !$departmentId) {
+            $departmentId = $user->department_id;
+        }
+
         // Get stats
-        $summary = $this->reportService->getSummaryReport($organizationId, $startDate, $endDate);
+        $summary = $this->reportService->getSummaryReport($organizationId, $startDate, $endDate, $departmentId);
         $departmentStats = $this->reportService->getDepartmentLetterStats($organizationId, $departmentId, $startDate, $endDate);
-        $monthlyTrend = $this->reportService->getMonthlyTrend($organizationId);
-        $letterTypeDistribution = $this->reportService->getLetterTypeDistribution($organizationId, $startDate, $endDate);
-        $topUsers = $this->reportService->getTopUsersByLetterCount($organizationId, 5, $startDate, $endDate);
+        $monthlyTrend = $this->reportService->getMonthlyTrend($organizationId, $startDate, $endDate, $departmentId);
+        $letterTypeDistribution = $this->reportService->getLetterTypeDistribution($organizationId, $startDate, $endDate, $departmentId);
+        $topUsers = $this->reportService->getTopUsersByLetterCount($organizationId, 5, $startDate, $endDate, $departmentId);
 
         // Get departments for filter
         $departments = Department::where('organization_id', $organizationId)

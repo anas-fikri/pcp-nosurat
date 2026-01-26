@@ -37,9 +37,9 @@ class LetterController extends Controller
         $query = Letter::with(['letterType', 'department', 'branch', 'fromUser'])
             ->where('organization_id', $user->organization_id);
 
-        // Super Admin & Admin: see all letters in organization
-        // Regular Users: see all letters in their department
-        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
+        // Super Admin: see all letters in organization
+        // Admin & Regular Users: see only letters in their department
+        if (!$user->isSuperAdmin()) {
             $query->where('department_id', $user->department_id);
         }
 
@@ -282,13 +282,13 @@ class LetterController extends Controller
     {
         $user = auth()->user();
         
-        // Super admin and admin can access all
-        if ($user->isSuperAdmin() || $user->isAdmin()) {
+        // Super admin can access all letters
+        if ($user->isSuperAdmin()) {
             return;
         }
 
-        // User can only access their own letters or department letters
-        if ($letter->from_user_id !== $user->id && $letter->department_id !== $user->department_id) {
+        // Admin and regular users can only access letters from their department
+        if ($letter->department_id !== $user->department_id) {
             abort(403, 'Akses ditolak untuk surat ini.');
         }
     }
