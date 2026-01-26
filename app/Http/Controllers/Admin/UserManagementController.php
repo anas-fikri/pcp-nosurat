@@ -80,6 +80,12 @@ class UserManagementController extends Controller
             'position_id' => 'nullable|exists:positions,id',
         ]);
 
+        // Prevent admin from creating super_admin role
+        if ($validated['role'] === 'super_admin' && !auth()->user()->isSuperAdmin()) {
+            return back()->withErrors(['role' => 'Hanya Super Admin yang dapat membuat user dengan role Super Admin.'])
+                        ->withInput();
+        }
+
         $createData = [
             'username' => $validated['username'],
             'email' => $validated['email'],
@@ -147,6 +153,12 @@ class UserManagementController extends Controller
             'position_id' => 'nullable|exists:positions,id',
             'password' => 'nullable|string|min:6',
         ]);
+
+        // Prevent admin from setting super_admin role
+        if ($validated['role'] === 'super_admin' && !auth()->user()->isSuperAdmin()) {
+            return back()->withErrors(['role' => 'Hanya Super Admin yang dapat mengubah role menjadi Super Admin.'])
+                        ->withInput();
+        }
 
         $updateData = [
             'is_active' => $request->boolean('is_active'),
