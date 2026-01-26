@@ -16,11 +16,11 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         // Build base query for regular users (filter by department)
-        // Super Admin & Admin see all, regular users see only their department
+        // Only Super Admin sees all, Admin & regular users see only their department
         $baseQuery = \App\Models\Letter::query();
         
-        if (!$user->isSuperAdmin() && !$user->isAdmin()) {
-            // Regular users: filter by their department
+        if (!$user->isSuperAdmin()) {
+            // Admin & Regular users: filter by their department
             $baseQuery->where(function($q) use ($user) {
                 $q->where('department_id', $user->department_id)
                   ->orWhere('departemen', $user->department?->name ?? $user->departemen);
@@ -33,7 +33,9 @@ class DashboardController extends Controller
             'this_month' => (clone $baseQuery)->whereMonth('letter_date', now()->month)
                 ->whereYear('letter_date', now()->year)
                 ->count(),
-            'active' => (clone $baseQuery)->where('status', 'active')->count(),
+            'my_letters' => $user->isSuperAdmin() 
+                ? \App\Models\Letter::count() // Superadmin: total keseluruhan surat
+                : (clone $baseQuery)->count(), // User biasa: surat departemen mereka
         ];
         
         // Get monthly stats
@@ -46,7 +48,7 @@ class DashboardController extends Controller
         
         // Get letter type distribution
         $letterTypeStats = \App\Models\LetterType::withCount(['letters' => function($q) use ($user) {
-                if (!$user->isSuperAdmin() && !$user->isAdmin()) {
+                if (!$user->isSuperAdmin()) {
                     $q->where(function($subQ) use ($user) {
                         $subQ->where('department_id', $user->department_id)
                              ->orWhere('departemen', $user->department?->name ?? $user->departemen);

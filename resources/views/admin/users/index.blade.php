@@ -172,7 +172,16 @@
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label required">Password Default <span class="text-danger">*</span></label>
-                                <input type="password" class="form-control" name="password" required placeholder="******" minlength="6">
+                                <div class="input-group">
+                                    <input type="password" class="form-control" name="password" id="add_password" required placeholder="******" minlength="6">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePasswordVisibility('add_password', this)">
+                                        <i class="ri-eye-off-line"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary" onclick="generateRandomPasswordAdd()">
+                                        <i class="ri-refresh-line me-1"></i>Generate
+                                    </button>
+                                </div>
+                                <small class="text-muted">Minimal 6 karakter, disarankan 12 karakter untuk keamanan</small>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label required">Role <span class="text-danger">*</span></label>
@@ -215,8 +224,8 @@
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Departemen</label>
-                                <select class="form-select" name="department_id">
+                                <label class="form-label">Departemen <span class="text-danger">*</span></label>
+                                <select class="form-select" name="department_id" required>
                                     <option value="">- Pilih Departemen -</option>
                                     @foreach($departments as $dept)
                                         <option value="{{ $dept->id }}">{{ $dept->name }}</option>
@@ -224,8 +233,8 @@
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Posisi</label>
-                                <select class="form-select" name="position_id">
+                                <label class="form-label">Posisi <span class="text-danger">*</span></label>
+                                <select class="form-select" name="position_id" required>
                                     <option value="">- Pilih Posisi -</option>
                                     @foreach($positions as $pos)
                                         <option value="{{ $pos->id }}">{{ $pos->name }}</option>
@@ -320,8 +329,8 @@
                         
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Departemen</label>
-                                <select class="form-select" name="department_id" id="edit_department_id">
+                                <label class="form-label">Departemen <span class="text-danger">*</span></label>
+                                <select class="form-select" name="department_id" id="edit_department_id" required>
                                     <option value="">- Pilih Departemen -</option>
                                     @foreach($departments as $dept)
                                         <option value="{{ $dept->id }}">{{ $dept->name }}</option>
@@ -330,8 +339,8 @@
                             </div>
                             
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Posisi</label>
-                                <select class="form-select" name="position_id" id="edit_position_id">
+                                <label class="form-label">Posisi <span class="text-danger">*</span></label>
+                                <select class="form-select" name="position_id" id="edit_position_id" required>
                                     <option value="">- Pilih Posisi -</option>
                                     @foreach($positions as $pos)
                                         <option value="{{ $pos->id }}">{{ $pos->name }}</option>
@@ -344,7 +353,21 @@
                         <div class="bg-light p-3 rounded">
                             <h6 class="text-danger mb-2">Reset Password</h6>
                             <p class="small text-muted mb-2">Isi kolom di bawah ini HANYA jika ingin mengganti password user.</p>
-                            <input type="password" class="form-control" name="password" placeholder="Password Baru">
+                            <div class="input-group">
+                                <input type="password" class="form-control" name="password" id="edit_password" placeholder="Password Baru">
+                                <button type="button" class="btn btn-outline-secondary" onclick="togglePasswordVisibility('edit_password', this)">
+                                    <i class="ri-eye-off-line"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" onclick="generateRandomPassword()">
+                                    <i class="ri-refresh-line me-1"></i>Generate
+                                </button>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-primary">
+                                    <i class="ri-information-line me-1"></i>
+                                    Generate random password minimal 12 digit untuk keamanan yang lebih baik
+                                </small>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer bg-light">
@@ -516,5 +539,59 @@
                 });
             });
         });
+
+        // Generate Random Password Function
+        function generateRandomPassword() {
+            const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()";
+            let password = "";
+            for (let i = 0; i < 12; i++) {
+                password += charset.charAt(Math.floor(Math.random() * charset.length));
+            }
+            document.getElementById('edit_password').value = password;
+            
+            // Show success message
+            Swal.fire({
+                icon: 'success',
+                title: 'Password Generated!',
+                text: 'Password acak 12 digit telah dibuat: ' + password,
+                timer: 3000,
+                showConfirmButton: false
+            });
+        }
+
+        // Generate Random Password Function for Add User
+        function generateRandomPasswordAdd() {
+            const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()";
+            let password = "";
+            for (let i = 0; i < 12; i++) {
+                password += charset.charAt(Math.floor(Math.random() * charset.length));
+            }
+            document.getElementById('add_password').value = password;
+            
+            // Show success message
+            Swal.fire({
+                icon: 'success',
+                title: 'Password Generated!',
+                text: 'Password acak 12 digit telah dibuat: ' + password,
+                timer: 3000,
+                showConfirmButton: false
+            });
+        }
+
+        // Toggle Password Visibility
+        function togglePasswordVisibility(inputId, button) {
+            const input = document.getElementById(inputId);
+            const icon = button.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('ri-eye-off-line');
+                icon.classList.add('ri-eye-line');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('ri-eye-line');
+                icon.classList.add('ri-eye-off-line');
+            }
+        }
     </script>
 @endsection

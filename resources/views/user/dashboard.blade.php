@@ -90,12 +90,12 @@
             </div>
         </div>
         
-        <!-- Aktif -->
+        <!-- Surat Saya -->
         <div class="col-lg-4 col-md-6">
             <div class="stat-card info">
-                <i class="ri-checkbox-circle-line stat-icon"></i>
-                <div class="stat-value">{{ $stats['active'] ?? 0 }}</div>
-                <div class="stat-label mt-2">Aktif</div>
+                <i class="ri-user-line stat-icon"></i>
+                <div class="stat-value">{{ $stats['my_letters'] ?? 0 }}</div>
+                <div class="stat-label mt-2">Surat Saya</div>
             </div>
         </div>
     </div>
