@@ -100,21 +100,31 @@ class ReportService
      */
     public function getMonthlyTrend(
         int $organizationId,
-        int $year = null
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $departmentId = null
     ): Collection {
-        $year = $year ?? Carbon::now()->year;
-
-        return Letter::query()
+        $query = Letter::query()
             ->select([
                 DB::raw('MONTH(created_at) as month'),
                 DB::raw('COUNT(*) as total'),
             ])
             ->where('organization_id', $organizationId)
-            ->whereYear('created_at', $year)
             ->groupBy(DB::raw('MONTH(created_at)'))
-            ->orderBy('month')
-            ->get()
-            ->keyBy('month');
+            ->orderBy('month');
+
+        if ($departmentId) {
+            $query->where('department_id', $departmentId);
+        }
+
+        if ($startDate && $endDate) {
+            $query->whereBetween('created_at', [$startDate, $endDate]);
+        } else {
+            // Default to current year if no date range specified
+            $query->whereYear('created_at', Carbon::now()->year);
+        }
+
+        return $query->get()->keyBy('month');
     }
 
     /**
@@ -123,7 +133,8 @@ class ReportService
     public function getLetterTypeDistribution(
         int $organizationId,
         ?string $startDate = null,
-        ?string $endDate = null
+        ?string $endDate = null,
+        ?int $departmentId = null
     ): Collection {
         $query = Letter::query()
             ->select([
@@ -132,6 +143,10 @@ class ReportService
             ])
             ->where('organization_id', $organizationId)
             ->groupBy('letter_type_id');
+
+        if ($departmentId) {
+            $query->where('department_id', $departmentId);
+        }
 
         if ($startDate) {
             $query->whereDate('created_at', '>=', $startDate);
@@ -151,7 +166,8 @@ class ReportService
         int $organizationId,
         int $limit = 10,
         ?string $startDate = null,
-        ?string $endDate = null
+        ?string $endDate = null,
+        ?int $departmentId = null
     ): Collection {
         $query = Letter::query()
             ->select([
@@ -162,6 +178,10 @@ class ReportService
             ->groupBy('from_user_id')
             ->orderByDesc('letter_count')
             ->limit($limit);
+
+        if ($departmentId) {
+            $query->where('department_id', $departmentId);
+        }
 
         if ($startDate) {
             $query->whereDate('created_at', '>=', $startDate);
@@ -219,7 +239,8 @@ class ReportService
     public function getSummaryReport(
         int $organizationId,
         ?string $startDate = null,
-        ?string $endDate = null
+        ?string $endDate = null,
+        ?int $departmentId = null
     ): array {
         $query = Letter::query()->where('organization_id', $organizationId);
 
@@ -231,10 +252,27 @@ class ReportService
             $query->whereDate('created_at', '<=', $endDate);
         }
 
+        if ($departmentId) {
+            $query->where('department_id', $departmentId);
+        }
+
         $letters = $query->get();
+
+        // Get this month count
+        $thisMonthQuery = Letter::query()
+            ->where('organization_id', $organizationId)
+            ->whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year);
+            
+        if ($departmentId) {
+            $thisMonthQuery->where('department_id', $departmentId);
+        }
+        
+        $thisMonthCount = $thisMonthQuery->count();
 
         return [
             'total' => $letters->count(),
+            'this_month' => $thisMonthCount,
             'by_status' => [
                 'draft' => $letters->where('status', 'draft')->count(),
                 'submitted' => $letters->where('status', 'submitted')->count(),
