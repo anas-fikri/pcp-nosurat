@@ -21,6 +21,9 @@
                                 <label class="form-label">Organisasi <span class="text-danger">*</span></label>
                                 <select name="organization_id" class="form-select @error('organization_id') is-invalid @enderror" required>
                                     <option value="">-- Pilih Organisasi --</option>
+                                    @if(auth()->user()->isSuperAdmin())
+                                    <option value="all" {{ old('organization_id') == 'all' ? 'selected' : '' }}>Semua Organisasi</option>
+                                    @endif
                                     @foreach($organizations as $org)
                                     <option value="{{ $org->id }}" {{ old('organization_id') == $org->id ? 'selected' : '' }}>
                                         {{ $org->short_name }} ({{ $org->code }})

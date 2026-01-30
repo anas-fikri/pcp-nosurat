@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Branch extends Model
 {
@@ -58,6 +59,15 @@ class Branch extends Model
     public function letters(): HasMany
     {
         return $this->hasMany(Letter::class);
+    }
+
+    /**
+     * Get all organizations this branch belongs to (many-to-many).
+     */
+    public function organizations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organization::class, 'branch_organization')
+            ->withTimestamps();
     }
 
     /**

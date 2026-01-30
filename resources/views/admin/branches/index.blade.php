@@ -51,7 +51,13 @@
                                     <strong>{{ $branch->name }}</strong>
                                 </div>
                             </td>
-                            <td>{{ $branch->organization->short_name ?? '-' }}</td>
+                            <td>
+                                @if($branch->organizations->count() > 1)
+                                    <span class="badge badge-gradient-primary">Semua Organisasi</span>
+                                @else
+                                    {{ $branch->organization->short_name ?? '-' }}
+                                @endif
+                            </td>
                             <td>
                                 <span class="text-muted" title="{{ $branch->address }}">
                                     <i class="ri-map-pin-2-line me-1"></i>
