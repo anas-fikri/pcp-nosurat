@@ -83,13 +83,25 @@
                     <div class="row mb-4">
                         <div class="col-md-6">
                             <h6 class="text-muted mb-2">Kepada:</h6>
+                            @php
+                                $recipients = $letter->to_recipients ?? [];
+                                // Handle string (from double-encoded JSON or plain text)
+                                if (is_string($recipients)) {
+                                    $decoded = json_decode($recipients, true);
+                                    $recipients = is_array($decoded) ? $decoded : [$recipients];
+                                }
+                                // Handle associative array like ['name' => 'PCP PNK']
+                                if (is_array($recipients) && isset($recipients['name'])) {
+                                    $recipients = [$recipients['name']];
+                                }
+                            @endphp
                             <ul class="list-unstyled mb-0">
-                                @foreach($letter->to_recipients ?? [] as $recipient)
-                                <li><i class="ri-user-line me-1"></i> {{ $recipient }}</li>
+                                @foreach($recipients as $recipient)
+                                <li><i class="ri-user-line me-1"></i> {{ is_array($recipient) ? ($recipient['name'] ?? json_encode($recipient)) : $recipient }}</li>
                                 @endforeach
                             </ul>
                         </div>
-                        @if($letter->cc_recipients && count($letter->cc_recipients) > 0)
+                        @if($letter->cc_recipients && is_array($letter->cc_recipients) && count($letter->cc_recipients) > 0)
                         <div class="col-md-6">
                             <h6 class="text-muted mb-2">Tembusan:</h6>
                             <ul class="list-unstyled mb-0">

@@ -269,8 +269,12 @@ class LetterImportController extends Controller
                 
                 $details = $item['details'];
                 
-                // Real Generation - use user's branch for import
-                $branchId = $user->branch_id ?? 1;
+                // Real Generation - find branch by code from Excel, fallback to user's branch
+                $branch = \App\Models\Branch::where('code', $details['branch_code'])->first();
+                if (!$branch) {
+                    throw new \Exception("Branch dengan kode '{$details['branch_code']}' tidak ditemukan.");
+                }
+                $branchId = $branch->id;
                 $numberData = $this->numberingService->generateLetterNumber(
                     $user->organization_id,
                     $details['department_id'],
@@ -289,7 +293,7 @@ class LetterImportController extends Controller
                     'subject' => $details['subject'],
                     'content' => 'Imported Letter - Dari: ' . ($details['from'] ?? '') . ', Jabatan: ' . ($details['position'] ?? ''),
                     'letter_date' => $details['date'],
-                    'to_recipients' => json_encode(['name' => $details['to']]),
+                    'to_recipients' => ['name' => $details['to']],
                     'status' => 'active',
                 ]);
                 $importedCount++;

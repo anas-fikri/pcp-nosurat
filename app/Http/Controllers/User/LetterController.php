@@ -43,9 +43,11 @@ class LetterController extends Controller
             $query->where('department_id', $user->department_id);
         }
 
-        // Status filter
+        // Status filter - default hanya tampilkan yang active
         if ($request->has('status') && $request->status) {
             $query->status($request->status);
+        } else {
+            $query->where('status', 'active');
         }
 
         // Letter type filter
