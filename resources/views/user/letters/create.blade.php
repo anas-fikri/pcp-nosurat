@@ -196,6 +196,8 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('letter-form');
+    const organizationSelect = document.getElementById('organization_id');
+    const departmentSelect = document.getElementById('department_id');
     const letterTypeSelect = document.getElementById('letter_type_id');
     const branchSelect = document.getElementById('branch_id');
     const letterDateInput = document.getElementById('letter_date');
@@ -203,6 +205,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const refreshBtn = document.getElementById('refresh-preview');
 
     function updatePreview() {
+        const organizationId = organizationSelect.value;
+        const departmentId = departmentSelect.value;
         const letterTypeId = letterTypeSelect.value;
         const branchId = branchSelect.value;
         const letterDate = letterDateInput.value;
@@ -215,6 +219,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
                 body: JSON.stringify({
+                    organization_id: organizationId || null,
+                    department_id: departmentId || null,
                     letter_type_id: letterTypeId,
                     branch_id: branchId,
                     letter_date: letterDate
@@ -232,6 +238,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    organizationSelect.addEventListener('change', updatePreview);
+    departmentSelect.addEventListener('change', updatePreview);
     letterTypeSelect.addEventListener('change', updatePreview);
     branchSelect.addEventListener('change', updatePreview);
     letterDateInput.addEventListener('change', updatePreview);

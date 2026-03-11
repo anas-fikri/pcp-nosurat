@@ -34,8 +34,17 @@ class LetterController extends Controller
     {
         $user = auth()->user();
         
-        $query = Letter::with(['letterType', 'department', 'branch', 'fromUser'])
-            ->where('organization_id', $user->organization_id);
+        // Get all organization IDs the user belongs to (many-to-many + primary)
+        $userOrgIds = $user->organizations()->pluck('organizations.id')->toArray();
+        if (empty($userOrgIds)) {
+            $userOrgIds = [$user->organization_id];
+        }
+        if (!in_array($user->organization_id, $userOrgIds)) {
+            $userOrgIds[] = $user->organization_id;
+        }
+
+        $query = Letter::with(['letterType', 'department', 'branch', 'fromUser', 'organization'])
+            ->whereIn('organization_id', $userOrgIds);
 
         // Super Admin: see all letters in organization
         // Admin & Regular Users: see only letters in their department
@@ -261,14 +270,20 @@ class LetterController extends Controller
         $user = auth()->user();
 
         $request->validate([
+            'organization_id' => 'nullable|exists:organizations,id',
+            'department_id' => 'nullable|exists:departments,id',
             'letter_type_id' => 'required|exists:letter_types,id',
             'branch_id' => 'required|exists:branches,id',
             'letter_date' => 'required|date',
         ]);
 
+        // Use selected organization/department from form, fallback to user's default
+        $organizationId = $request->organization_id ?? $user->organization_id;
+        $departmentId = $request->department_id ?? $user->department_id;
+
         $preview = $this->letterNumberingService->previewLetterNumber(
-            $user->organization_id,
-            $user->department_id,
+            $organizationId,
+            $departmentId,
             $request->branch_id,
             $request->letter_type_id,
             new DateTime($request->letter_date)
