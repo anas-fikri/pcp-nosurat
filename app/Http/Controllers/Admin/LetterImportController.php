@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Letter;
 use App\Models\LetterType;
 use App\Models\Department;
+use App\Models\Organization;
 use App\Services\LetterNumberingService;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -131,9 +132,30 @@ class LetterImportController extends Controller
                 $kodePerusahaan = strtoupper(trim($row[8] ?? '')); // Kode Perusahaan (YTP, PBA, etc.)
                 $kodeDepartemen = strtoupper(trim($row[9] ?? '')); // Kode Departemen
 
-                // Find Letter Type by code
+                if (empty($kodePerusahaan)) {
+                    $previewData[] = [
+                        'status' => 'error',
+                        'message' => "Kode Perusahaan kosong (harus YTP atau PBA)",
+                        'row' => $index + 4
+                    ];
+                    continue;
+                }
+
+                // Find Organization by code from Excel
+                $org = Organization::where('code', $kodePerusahaan)->first();
+                if (!$org) {
+                    $previewData[] = [
+                        'status' => 'error',
+                        'message' => "Kode Perusahaan tidak ditemukan: $kodePerusahaan",
+                        'row' => $index + 4
+                    ];
+                    continue;
+                }
+                $orgId = $org->id;
+
+                // Find Letter Type by code - use organization from Excel
                 $type = LetterType::where('code', $typeCode)
-                    ->where('organization_id', $user->organization_id)
+                    ->where('organization_id', $orgId)
                     ->first();
 
                 // Use department code from Excel, fallback to user's department
@@ -159,19 +181,10 @@ class LetterImportController extends Controller
                     continue;
                 }
 
-                if (empty($kodePerusahaan)) {
-                    $previewData[] = [
-                        'status' => 'error',
-                        'message' => "Kode Perusahaan kosong (harus YTP atau PBA)",
-                        'row' => $index + 4
-                    ];
-                    continue;
-                }
-
-                // Simulate Numbering
-                $key = "{$deptId}-{$date->format('Y')}";
+                // Simulate Numbering - use organization from Excel
+                $key = "{$orgId}-{$deptId}-{$date->format('Y')}";
                 if (!isset($simulatedCounters[$key])) {
-                     $simulatedCounters[$key] = $this->numberingService->getCurrentCounter($user->organization_id, $deptId, $date->format('Y'));
+                     $simulatedCounters[$key] = $this->numberingService->getCurrentCounter($orgId, $deptId, $date->format('Y'));
                 }
                 $simulatedCounters[$key]++;
                 
@@ -206,6 +219,7 @@ class LetterImportController extends Controller
                         'branch_code' => $branchCode, // Store branch code as string
                         'department_id' => $deptId,
                         'company_code' => $kodePerusahaan, // Store company code (YTP, PBA)
+                        'organization_id' => $orgId, // Store organization ID for store
                     ]
                 ];
 
@@ -275,8 +289,12 @@ class LetterImportController extends Controller
                     throw new \Exception("Branch dengan kode '{$details['branch_code']}' tidak ditemukan.");
                 }
                 $branchId = $branch->id;
+
+                // Use organization from Excel data, not user's default org
+                $orgId = $details['organization_id'] ?? $user->organization_id;
+
                 $numberData = $this->numberingService->generateLetterNumber(
-                    $user->organization_id,
+                    $orgId,
                     $details['department_id'],
                     $branchId,
                     $details['type_id'],
@@ -284,7 +302,7 @@ class LetterImportController extends Controller
                 );
 
                 Letter::create([
-                    'organization_id' => $user->organization_id,
+                    'organization_id' => $orgId,
                     'department_id' => $details['department_id'],
                     'branch_id' => $branchId,
                     'letter_type_id' => $details['type_id'],
