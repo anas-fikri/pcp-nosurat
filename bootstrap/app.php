@@ -21,6 +21,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Handle 419 CSRF token expired - redirect back with friendly message
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'Sesi Anda telah berakhir. Silakan refresh halaman dan coba lagi.'], 419);
+            }
+
+            return redirect()->back()
+                ->withInput($request->except(['_token', 'password', 'password_confirmation']))
+                ->with('error', 'Sesi Anda telah berakhir. Data Anda telah disimpan sementara, silakan submit ulang.');
+        });
     })->create();
 

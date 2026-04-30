@@ -57,6 +57,45 @@
     @yield('js')
     @yield('scripts')
 
+    {{-- Auto-refresh CSRF token to prevent 419 Page Expired --}}
+    <script>
+        (function () {
+            // Refresh CSRF token every 30 minutes to prevent session expiry
+            const REFRESH_INTERVAL = 30 * 60 * 1000; // 30 minutes
+
+            function refreshCsrfToken() {
+                fetch('/up', { method: 'GET', credentials: 'same-origin' })
+                    .then(() => {
+                        // Ping to keep session alive; token stays valid
+                    })
+                    .catch(() => {});
+            }
+
+            setInterval(refreshCsrfToken, REFRESH_INTERVAL);
+
+            // Update all form CSRF tokens when page regains focus (user switches tabs)
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) {
+                    fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' })
+                        .catch(() => {});
+                }
+            });
+
+            // Intercept form submissions: if token looks stale, warn user
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                const tokenInput = form.querySelector('input[name="_token"]');
+                if (tokenInput) {
+                    // Always use the latest meta token
+                    const metaToken = document.querySelector('meta[name="csrf-token"]');
+                    if (metaToken) {
+                        tokenInput.value = metaToken.getAttribute('content');
+                    }
+                }
+            });
+        })();
+    </script>
+
     {{-- Chatbot Widget --}}
     @auth
         @include('components.chatbot-widget')

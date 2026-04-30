@@ -30,14 +30,23 @@ class OrganizationScope
         // Check if accessing organization-specific route
         $organizationId = $request->route('organization') ?? $request->input('organization_id');
         
-        if ($organizationId && $user->organization_id != $organizationId) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'error' => 'Akses ditolak untuk organization ini.'
-                ], 403);
+        if ($organizationId) {
+            // Build list of all organization IDs the user has access to:
+            // primary org + all orgs from many-to-many relationship
+            $allowedOrgIds = $user->organizations()->pluck('organizations.id')->toArray();
+            if (!in_array($user->organization_id, $allowedOrgIds)) {
+                $allowedOrgIds[] = $user->organization_id;
             }
 
-            abort(403, 'Akses ditolak untuk organization ini.');
+            if (!in_array((int) $organizationId, array_map('intval', $allowedOrgIds))) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'error' => 'Akses ditolak untuk organization ini.'
+                    ], 403);
+                }
+
+                abort(403, 'Akses ditolak untuk organization ini.');
+            }
         }
 
         return $next($request);
