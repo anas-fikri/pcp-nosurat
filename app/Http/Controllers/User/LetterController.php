@@ -140,11 +140,11 @@ class LetterController extends Controller
 
         // Verify user has access to selected organization
         $userOrganizations = $user->organizations()->pluck('organizations.id')->toArray();
-        if (empty($userOrganizations)) {
-            $userOrganizations = [$user->organization_id];
+        if (!in_array($user->organization_id, $userOrganizations)) {
+            $userOrganizations[] = $user->organization_id;
         }
 
-        if (!in_array($validated['organization_id'], $userOrganizations)) {
+        if (!in_array((int) $validated['organization_id'], array_map('intval', $userOrganizations))) {
             return redirect()->back()->with('error', 'Anda tidak memiliki akses ke organisasi ini.');
         }
 
