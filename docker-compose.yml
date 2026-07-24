@@ -6,6 +6,8 @@ services:
     image: nomer-surat-app
     container_name: nomer-surat-app
     restart: unless-stopped
+    security_opt:
+      - seccomp=unconfined
     working_dir: /var/www
     volumes:
       - ./:/var/www
@@ -21,6 +23,8 @@ services:
     image: nginx:alpine
     container_name: nomer-surat-nginx
     restart: unless-stopped
+    security_opt:
+      - seccomp=unconfined
     ports:
       - "812:80"
     volumes:
