@@ -1,6 +1,6 @@
 services:
   app:
-    image: php:8.3-fpm
+    image: nomer-surat-app
     container_name: nomer-surat-app
     restart: unless-stopped
     security_opt:
@@ -8,8 +8,12 @@ services:
     working_dir: /var/www
     volumes:
       - ./:/var/www
+      - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini
     command: >
-      sh /var/www/docker/app/start.sh
+      sh -c "git config --global --add safe.directory /var/www &&
+             composer install --no-interaction --prefer-dist &&
+             chmod -R 777 storage bootstrap/cache &&
+             php-fpm"
     networks:
       - nomer-surat-network
 
