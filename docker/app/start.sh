@@ -3,8 +3,10 @@ set -eu
 
 export DEBIAN_FRONTEND=noninteractive
 
-PHP_INI_DIR="/usr/local/etc/php/conf.d"
-MEMORY_INI="$PHP_INI_DIR/uploads.ini"
+PHP_CONF_DIR="/usr/local/etc/php/conf.d"
+MEMORY_INI="$PHP_CONF_DIR/uploads.ini"
+
+mkdir -p "$PHP_CONF_DIR"
 
 if ! php -m | grep -qi '^pdo_mysql$'; then
     apt-get update
