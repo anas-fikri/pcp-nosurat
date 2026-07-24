@@ -35,7 +35,11 @@ if ! command -v composer >/dev/null 2>&1; then
 fi
 
 git config --global --add safe.directory /var/www || true
-composer install --no-interaction --prefer-dist
+
+if [ ! -f /var/www/vendor/autoload.php ]; then
+    composer install --no-interaction --prefer-dist
+fi
+
 chmod -R 777 storage bootstrap/cache
 
-exec php-fpm
+exec php-fpm -F
