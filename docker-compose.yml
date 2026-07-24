@@ -1,9 +1,6 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: nomer-surat-app
+    image: php:8.3-fpm
     container_name: nomer-surat-app
     restart: unless-stopped
     security_opt:
@@ -12,10 +9,7 @@ services:
     volumes:
       - ./:/var/www
     command: >
-      sh -c "git config --global --add safe.directory /var/www &&
-             composer install &&
-             chmod -R 777 storage bootstrap/cache &&
-             php-fpm"
+      sh /var/www/docker/app/start.sh
     networks:
       - nomer-surat-network
 
