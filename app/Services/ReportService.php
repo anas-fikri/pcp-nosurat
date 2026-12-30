@@ -16,7 +16,7 @@ class ReportService
      */
     public function getDepartmentLetterStats(
         int $organizationId, 
-        ?int $departmentId = null,
+        ?array $unitIds = null,
         ?string $startDate = null,
         ?string $endDate = null
     ): Collection {
@@ -33,8 +33,8 @@ class ReportService
             ->where('organization_id', $organizationId)
             ->groupBy('department_id');
 
-        if ($departmentId) {
-            $query->where('department_id', $departmentId);
+        if ($unitIds !== null) {
+            $query->whereIn('department_id', $unitIds);
         }
 
         if ($startDate) {
@@ -49,8 +49,9 @@ class ReportService
 
         // Attach department names
         $departmentIds = $stats->pluck('department_id')->filter();
-        $departments = Department::whereIn('id', $departmentIds)
-            ->pluck('name', 'id');
+        $departments = Department::withTrashed()->with('parent.parent')->whereIn('id', $departmentIds)
+            ->get()
+            ->mapWithKeys(fn (Department $unit) => [$unit->id => $unit->full_path]);
 
         return $stats->map(function ($stat) use ($departments) {
             $stat->department_name = $departments[$stat->department_id] ?? 'Unknown';
@@ -102,7 +103,7 @@ class ReportService
         int $organizationId,
         ?string $startDate = null,
         ?string $endDate = null,
-        ?int $departmentId = null
+        ?array $unitIds = null
     ): Collection {
         $query = Letter::query()
             ->select([
@@ -113,12 +114,13 @@ class ReportService
             ->groupBy(DB::raw('MONTH(created_at)'))
             ->orderBy('month');
 
-        if ($departmentId) {
-            $query->where('department_id', $departmentId);
+        if ($unitIds !== null) {
+            $query->whereIn('department_id', $unitIds);
         }
 
         if ($startDate && $endDate) {
-            $query->whereBetween('created_at', [$startDate, $endDate]);
+            // whereDate supaya surat di hari terakhir ikut terhitung
+            $query->whereDate('created_at', '>=', $startDate)->whereDate('created_at', '<=', $endDate);
         } else {
             // Default to current year if no date range specified
             $query->whereYear('created_at', Carbon::now()->year);
@@ -134,7 +136,7 @@ class ReportService
         int $organizationId,
         ?string $startDate = null,
         ?string $endDate = null,
-        ?int $departmentId = null
+        ?array $unitIds = null
     ): Collection {
         $query = Letter::query()
             ->select([
@@ -144,8 +146,8 @@ class ReportService
             ->where('organization_id', $organizationId)
             ->groupBy('letter_type_id');
 
-        if ($departmentId) {
-            $query->where('department_id', $departmentId);
+        if ($unitIds !== null) {
+            $query->whereIn('department_id', $unitIds);
         }
 
         if ($startDate) {
@@ -167,7 +169,7 @@ class ReportService
         int $limit = 10,
         ?string $startDate = null,
         ?string $endDate = null,
-        ?int $departmentId = null
+        ?array $unitIds = null
     ): Collection {
         $query = Letter::query()
             ->select([
@@ -179,8 +181,8 @@ class ReportService
             ->orderByDesc('letter_count')
             ->limit($limit);
 
-        if ($departmentId) {
-            $query->where('department_id', $departmentId);
+        if ($unitIds !== null) {
+            $query->whereIn('department_id', $unitIds);
         }
 
         if ($startDate) {
@@ -199,16 +201,16 @@ class ReportService
      */
     public function exportToArray(
         int $organizationId,
-        ?int $departmentId = null,
+        ?array $unitIds = null,
         ?string $startDate = null,
         ?string $endDate = null
     ): array {
         $query = Letter::query()
-            ->with(['department:id,name,code', 'letterType:id,name,code', 'fromUser:id,name'])
+            ->with(['department.parent.parent', 'letterType:id,name,code', 'fromUser:id,name'])
             ->where('organization_id', $organizationId);
 
-        if ($departmentId) {
-            $query->where('department_id', $departmentId);
+        if ($unitIds !== null) {
+            $query->whereIn('department_id', $unitIds);
         }
 
         if ($startDate) {
@@ -221,11 +223,11 @@ class ReportService
 
         return $query->orderByDesc('created_at')->get()->map(function ($letter) {
             return [
-                'Nomor Surat' => $letter->letter_number,
+                'Nomor Surat' => $letter->number,
                 'Tanggal' => $letter->letter_date?->format('d/m/Y'),
                 'Perihal' => $letter->subject,
                 'Tipe Surat' => $letter->letterType?->name,
-                'Departemen' => $letter->department?->name,
+                'Departemen' => $letter->department?->full_path,
                 'Pembuat' => $letter->fromUser?->name,
                 'Status' => ucfirst($letter->status),
                 'Dibuat' => $letter->created_at?->format('d/m/Y H:i'),
@@ -240,7 +242,7 @@ class ReportService
         int $organizationId,
         ?string $startDate = null,
         ?string $endDate = null,
-        ?int $departmentId = null
+        ?array $unitIds = null
     ): array {
         $query = Letter::query()->where('organization_id', $organizationId);
 
@@ -252,8 +254,8 @@ class ReportService
             $query->whereDate('created_at', '<=', $endDate);
         }
 
-        if ($departmentId) {
-            $query->where('department_id', $departmentId);
+        if ($unitIds !== null) {
+            $query->whereIn('department_id', $unitIds);
         }
 
         $letters = $query->get();
@@ -264,8 +266,8 @@ class ReportService
             ->whereMonth('created_at', now()->month)
             ->whereYear('created_at', now()->year);
             
-        if ($departmentId) {
-            $thisMonthQuery->where('department_id', $departmentId);
+        if ($unitIds !== null) {
+            $thisMonthQuery->whereIn('department_id', $unitIds);
         }
         
         $thisMonthCount = $thisMonthQuery->count();

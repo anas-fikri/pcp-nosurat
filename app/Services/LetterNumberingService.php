@@ -22,17 +22,13 @@ class LetterNumberingService
     ];
 
     /**
-     * Generate letter number with format:
-     * {5 angka nomor urut}/{3 huruf kode surat}/{3 huruf kode perusahaan}/{3 huruf kode departemen}/{3 huruf kode cabang}/{angka romawi bulan}/{4 angka tahun}
-     * 
-     * Example: 00001/SKP/YTP/HRD/JKT/I/2026
+     * Ambil nomor berikutnya. Format:
+     * {5 angka urut}/{jenis surat}/{organisasi}/{divisi-departemen-sub}/{cabang}/{bulan romawi}/{tahun}
      *
-     * @param int $organizationId
-     * @param int $departmentId
-     * @param int $branchId
-     * @param int $letterTypeId
-     * @param DateTime $letterDate
-     * @return array
+     * Contoh: 00001/SKP/YTP/OPS-ICT-DEV/JKT/I/2026
+     *
+     * Panggil di dalam transaksi yang sama dengan penyimpanan surat, supaya nomor
+     * kembali bila surat gagal disimpan.
      */
     public function generateLetterNumber(
         int $organizationId,
@@ -41,117 +37,92 @@ class LetterNumberingService
         int $letterTypeId,
         DateTime $letterDate
     ): array {
-        return DB::transaction(function() use ($organizationId, $departmentId, $branchId, $letterTypeId, $letterDate) {
+        return DB::transaction(function () use ($organizationId, $departmentId, $branchId, $letterTypeId, $letterDate) {
             $year = $letterDate->format('Y');
-            $month = (int) $letterDate->format('n');
-            $romanMonth = $this->toRomanNumeral($month);
-            
-            // Get or create numbering config for this org/dept/year (counter per departemen, tidak per jenis surat)
-            $config = LetterNumberingConfig::firstOrCreate(
-                [
-                    'organization_id' => $organizationId,
-                    'department_id' => $departmentId,
-                    'current_year' => $year
-                ],
-                [
-                    'current_counter' => 0,
-                    'last_reset_date' => $letterDate->format('Y-01-01')
-                ]
-            );
+            $codes = $this->codes($organizationId, $departmentId, $branchId, $letterTypeId);
+            $key = [
+                'organization_id' => $organizationId,
+                'department_id' => $codes['unit']->counterUnitId(),
+                'current_year' => $year,
+            ];
 
-            
-            // Increment counter atomically
-            $config->increment('current_counter');
-            $sequentialNumber = $config->current_counter;
-            
-            // Get required data
-            $organization = Organization::findOrFail($organizationId);
-            $department = Department::findOrFail($departmentId);
-            $branch = Branch::findOrFail($branchId);
-            $letterType = LetterType::findOrFail($letterTypeId);
-            
-            // Format: 00001/SKP/YTP/HRD/JKT/I/2026
-            $formattedNumber = sprintf(
-                '%05d/%s/%s/%s/%s/%s/%s',
-                $sequentialNumber,
-                strtoupper($letterType->code),      // SKP
-                strtoupper($organization->code),    // YTP
-                strtoupper($department->code),      // HRD
-                strtoupper($branch->code),          // JKT
-                $romanMonth,                        // I
-                $year                               // 2026
-            );
-            
+            $config = LetterNumberingConfig::where($key)->lockForUpdate()->first();
+            if (! $config) {
+                // Permintaan lain bisa membuat baris yang sama lebih dulu; yang kalah
+                // mengunci dan membaca baris milik pemenang.
+                DB::table('letter_numbering_configs')->insertOrIgnore($key + [
+                    'current_counter' => 0,
+                    'last_reset_date' => "{$year}-01-01",
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $config = LetterNumberingConfig::where($key)->lockForUpdate()->firstOrFail();
+            }
+
+            $sequentialNumber = $config->current_counter + 1;
+            $config->update(['current_counter' => $sequentialNumber]);
+
             return [
-                'number' => $formattedNumber,
+                'number' => $this->format($sequentialNumber, $codes, $letterDate),
                 'sequential_number' => $sequentialNumber,
                 'management_code' => $this->generateManagementCode($organizationId, $departmentId, $sequentialNumber, $year),
                 'components' => [
                     'sequence' => $sequentialNumber,
-                    'letter_type' => $letterType->code,
-                    'organization' => $organization->code,
-                    'department' => $department->code,
-                    'branch' => $branch->code,
-                    'month_roman' => $romanMonth,
+                    'letter_type' => $codes['type'],
+                    'organization' => $codes['organization'],
+                    'department' => $codes['unit']->code_path,
+                    'branch' => $codes['branch'],
+                    'month_roman' => $this->toRomanNumeral((int) $letterDate->format('n')),
                     'year' => $year,
-                ]
+                ],
             ];
         });
     }
 
     /**
-     * Preview letter number without incrementing counter.
-     *
-     * @param int $organizationId
-     * @param int $departmentId
-     * @param int $branchId
-     * @param int $letterTypeId
-     * @param DateTime $letterDate
-     * @return array
+     * Perkiraan nomor tanpa menaikkan counter. $offset dipakai preview impor untuk
+     * baris ke-n pada counter yang sama.
      */
     public function previewLetterNumber(
         int $organizationId,
         int $departmentId,
         int $branchId,
         int $letterTypeId,
-        DateTime $letterDate
+        DateTime $letterDate,
+        int $offset = 0
     ): array {
-        $year = $letterDate->format('Y');
-        $month = (int) $letterDate->format('n');
-        $romanMonth = $this->toRomanNumeral($month);
-        
-        // Get current config or estimate next number (counter per departemen saja)
-        $config = LetterNumberingConfig::where([
-            'organization_id' => $organizationId,
-            'department_id' => $departmentId,
-            'current_year' => $year
-        ])->first();
-        
-        $sequentialNumber = $config ? $config->current_counter + 1 : 1;
-        
-        // Get required data
-        $organization = Organization::findOrFail($organizationId);
-        $department = Department::findOrFail($departmentId);
-        $branch = Branch::findOrFail($branchId);
-        $letterType = LetterType::findOrFail($letterTypeId);
-        
-        // Format preview
-        $formattedNumber = sprintf(
-            '%05d/%s/%s/%s/%s/%s/%s',
-            $sequentialNumber,
-            strtoupper($letterType->code),
-            strtoupper($organization->code),
-            strtoupper($department->code),
-            strtoupper($branch->code),
-            $romanMonth,
-            $year
-        );
-        
+        $codes = $this->codes($organizationId, $departmentId, $branchId, $letterTypeId);
+        $sequentialNumber = $this->getCurrentCounter($organizationId, $departmentId, (int) $letterDate->format('Y')) + 1 + $offset;
+
         return [
-            'number' => $formattedNumber,
+            'number' => $this->format($sequentialNumber, $codes, $letterDate),
             'is_preview' => true,
             'next_sequence' => $sequentialNumber,
         ];
+    }
+
+    private function codes(int $organizationId, int $departmentId, int $branchId, int $letterTypeId): array
+    {
+        return [
+            'type' => strtoupper(LetterType::findOrFail($letterTypeId)->code),
+            'organization' => strtoupper(Organization::findOrFail($organizationId)->code),
+            'unit' => Department::with('parent.parent')->findOrFail($departmentId),
+            'branch' => strtoupper(Branch::findOrFail($branchId)->code),
+        ];
+    }
+
+    private function format(int $sequence, array $codes, DateTime $date): string
+    {
+        return sprintf(
+            '%05d/%s/%s/%s/%s/%s/%s',
+            $sequence,
+            $codes['type'],
+            $codes['organization'],
+            $codes['unit']->code_path,
+            $codes['branch'],
+            $this->toRomanNumeral((int) $date->format('n')),
+            $date->format('Y')
+        );
     }
 
     /**
@@ -196,6 +167,8 @@ class LetterNumberingService
      */
     public function resetYearlyCounter(int $organizationId, int $departmentId, int $year): void
     {
+        $departmentId = Department::findOrFail($departmentId)->counterUnitId();
+
         LetterNumberingConfig::updateOrCreate(
             [
                 'organization_id' => $organizationId,
@@ -219,6 +192,8 @@ class LetterNumberingService
      */
     public function getCurrentCounter(int $organizationId, int $departmentId, int $year): int
     {
+        $departmentId = Department::findOrFail($departmentId)->counterUnitId();
+
         $config = LetterNumberingConfig::where([
             'organization_id' => $organizationId,
             'department_id' => $departmentId,

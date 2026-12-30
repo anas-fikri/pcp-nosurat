@@ -60,7 +60,7 @@
                             <div class="col-12">
                                 <div class="d-flex align-items-center text-muted">
                                     <i class="ri-team-line me-2 text-primary"></i>
-                                    <small>{{ $user->department->name ?? 'Tidak ada departemen' }}</small>
+                                    <small>{{ $user->department?->full_path ?? 'Tidak ada departemen' }}</small>
                                 </div>
                             </div>
                             <div class="col-12">

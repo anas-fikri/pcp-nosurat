@@ -35,7 +35,7 @@
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Tanggal</td>
-                                    <td>{{ $letter->letter_date->format('d F Y') }}</td>
+                                    <td>{{ $letter->letter_date?->format('d F Y') ?? '-' }}</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Prioritas</td>
@@ -54,13 +54,25 @@
                                     <td>{{ $letter->fromUser->name ?? '-' }}</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-muted">Departemen</td>
-                                    <td>{{ $letter->department->name ?? '-' }}</td>
+                                    <td class="text-muted">Unit</td>
+                                    <td>{{ $letter->department?->full_path ?? '-' }}</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Cabang</td>
                                     <td>{{ $letter->branch->name ?? '-' }}</td>
                                 </tr>
+                                @if(!empty($letter->metadata['position_name']))
+                                <tr>
+                                    <td class="text-muted">Jabatan</td>
+                                    <td>{{ $letter->metadata['position_name'] }}</td>
+                                </tr>
+                                @endif
+                                @if(!empty($letter->metadata['approver_name']))
+                                <tr>
+                                    <td class="text-muted">Menyetujui</td>
+                                    <td>{{ $letter->metadata['approver_name'] }}</td>
+                                </tr>
+                                @endif
                                 @if($letter->due_date)
                                 <tr>
                                     <td class="text-muted">Batas Waktu</td>

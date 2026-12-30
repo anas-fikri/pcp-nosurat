@@ -38,8 +38,8 @@ class LetterPolicy
             return true;
         }
 
-        // User can view letters in their department
-        if ($user->department_id === $letter->department_id) {
+        // User can view letters in their unit and the units below it
+        if (in_array((int) $letter->department_id, $user->accessibleUnitIds(), true)) {
             return true;
         }
 
@@ -125,8 +125,8 @@ class LetterPolicy
             return false;
         }
 
-        // Must be in same department or be admin
-        if (!$user->is_admin && $user->department_id !== $letter->department_id) {
+        // Must be in the same unit, a unit above it, or be admin
+        if (!$user->is_admin && !in_array((int) $letter->department_id, $user->accessibleUnitIds(), true)) {
             return false;
         }
 

@@ -67,16 +67,6 @@ class LetterTypeController extends Controller
     }
 
     /**
-     * Display the specified letter type.
-     */
-    public function show(LetterType $letterType)
-    {
-        $letterType->load(['organization', 'letters']);
-        
-        return view('admin.letter-types.show', compact('letterType'));
-    }
-
-    /**
      * Show the form for editing the specified letter type.
      */
     public function edit(LetterType $letterType)

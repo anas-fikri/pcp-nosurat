@@ -18,13 +18,11 @@ class DashboardController extends Controller
         // Build base query for regular users (filter by department)
         // Only Super Admin sees all, Admin & regular users see only their department
         $baseQuery = \App\Models\Letter::query();
+        $scope = \App\Models\Letter::unitScope($user);
         
         if (!$user->isSuperAdmin()) {
             // Admin & Regular users: filter by their department
-            $baseQuery->where(function($q) use ($user) {
-                $q->where('department_id', $user->department_id)
-                  ->orWhere('departemen', $user->department?->name ?? $user->departemen);
-            });
+            $baseQuery->where($scope);
         }
 
         // Get stats
@@ -47,12 +45,9 @@ class DashboardController extends Controller
         }
         
         // Get letter type distribution
-        $letterTypeStats = \App\Models\LetterType::withCount(['letters' => function($q) use ($user) {
+        $letterTypeStats = \App\Models\LetterType::withCount(['letters' => function($q) use ($user, $scope) {
                 if (!$user->isSuperAdmin()) {
-                    $q->where(function($subQ) use ($user) {
-                        $subQ->where('department_id', $user->department_id)
-                             ->orWhere('departemen', $user->department?->name ?? $user->departemen);
-                    });
+                    $q->where($scope);
                 }
             }])
             ->orderBy('letters_count', 'desc')

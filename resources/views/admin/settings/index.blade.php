@@ -128,7 +128,7 @@
                             <i class="ri-file-text-line fs-3 me-3"></i>
                             <div>
                                 <h6 class="alert-heading mb-1">Format Aktif</h6>
-                                <code class="fs-5">{nomor}/{kode surat}/{kode org}/{kode dept}/{kode cabang}/{bulan romawi}/{tahun}</code>
+                                <code class="fs-5">{nomor}/{kode surat}/{kode org}/{kode unit}/{kode cabang}/{bulan romawi}/{tahun}</code>
                             </div>
                         </div>
                     </div>
@@ -146,7 +146,7 @@
                                 <tr><td><code>{nomor}</code></td><td>5 digit nomor urut per departemen per tahun</td><td>00001</td></tr>
                                 <tr><td><code>{kode surat}</code></td><td>3 huruf kode jenis surat</td><td>SKP</td></tr>
                                 <tr><td><code>{kode org}</code></td><td>3 huruf kode organisasi</td><td>YTP</td></tr>
-                                <tr><td><code>{kode dept}</code></td><td>3 huruf kode departemen</td><td>HRD</td></tr>
+                                <tr><td><code>{kode unit}</code></td><td>Kode divisi, departemen, dan sub departemen</td><td>OPS-ICT-DEV</td></tr>
                                 <tr><td><code>{kode cabang}</code></td><td>3 huruf kode cabang</td><td>JKT</td></tr>
                                 <tr><td><code>{bulan romawi}</code></td><td>Bulan dalam format romawi</td><td>I-XII</td></tr>
                                 <tr><td><code>{tahun}</code></td><td>4 digit tahun</td><td>2026</td></tr>
@@ -156,7 +156,7 @@
                     
                     <div class="alert alert-success border-0 mt-4 mb-0">
                         <i class="ri-check-line me-2"></i>
-                        <strong>Hasil:</strong> <code class="fs-5">00001/SKP/YTP/HRD/JKT/I/2026</code>
+                        <strong>Hasil:</strong> <code class="fs-5">00001/SKP/YTP/OPS-ICT-DEV/JKT/I/2026</code>
                     </div>
                 </div>
             </div>

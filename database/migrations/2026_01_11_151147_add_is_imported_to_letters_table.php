@@ -11,7 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('letters', function (Blueprint $table) {
+        if (Schema::hasColumn('nosurat', 'is_imported')) {
+            return;
+        }
+
+        Schema::table('nosurat', function (Blueprint $table) {
             $table->boolean('is_imported')->default(false)->after('status')->comment('Flag for imported legacy letters');
         });
     }
@@ -21,7 +25,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('letters', function (Blueprint $table) {
+        Schema::table('nosurat', function (Blueprint $table) {
             $table->dropColumn('is_imported');
         });
     }

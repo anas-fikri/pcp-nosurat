@@ -16,10 +16,10 @@ return new class extends Migration
             $table->foreignId('organization_id')->constrained()->onDelete('cascade');
             $table->foreignId('department_id')->constrained()->onDelete('restrict')->comment('Originating department');
             $table->foreignId('branch_id')->constrained()->onDelete('restrict')->comment('Originating branch');
-            $table->foreignId('letter_type_id')->constrained()->onDelete('restrict');
-            $table->string('number', 50)->comment('Generated letter number');
+            $table->foreignId('letter_type_id')->constrained('tipe_surat')->onDelete('restrict');
+            $table->string('number', 100)->comment('Generated letter number');
             $table->string('subject', 500)->comment('Letter subject/title');
-            $table->longText('content')->comment('Letter content/body');
+            $table->longText('content')->nullable()->comment('Letter content/body');
             $table->foreignId('from_user_id')->constrained('users')->onDelete('restrict')->comment('Letter creator');
             $table->json('to_recipients')->comment('Primary recipients list');
             $table->json('cc_recipients')->nullable()->comment('Copy recipients list');
@@ -27,7 +27,8 @@ return new class extends Migration
             $table->date('letter_date')->comment('Official letter date');
             $table->date('due_date')->nullable()->comment('Response due date');
             $table->enum('priority', ['low', 'normal', 'high', 'urgent'])->default('normal');
-            $table->enum('status', ['draft', 'pending_approval', 'approved', 'signed', 'sent', 'cancelled'])->default('draft');
+            // String, bukan enum: aplikasi menyimpan status legacy 'active' / 'non active'.
+            $table->string('status', 30)->default('draft');
             $table->json('approval_flow')->nullable()->comment('Approval workflow data');
             $table->unsignedBigInteger('current_approver_id')->nullable()->comment('Current pending approver');
             $table->unsignedBigInteger('signed_by_id')->nullable()->comment('Final signer');

@@ -108,6 +108,28 @@ class User extends Authenticatable
     }
 
     /**
+     * Unit yang suratnya boleh dilihat user: unitnya sendiri dan semua di bawahnya.
+     */
+    public function accessibleUnitIds(): array
+    {
+        return Department::idsWithDescendants($this->department_id);
+    }
+
+    /**
+     * Id organisasi utama dan organisasi tambahan milik user.
+     */
+    public function accessibleOrganizationIds(): array
+    {
+        return $this->organizations()->pluck('organizations.id')
+            ->push($this->organization_id)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Get the branch (optional).
      */
     public function branch(): BelongsTo

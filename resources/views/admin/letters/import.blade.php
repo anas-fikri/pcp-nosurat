@@ -22,7 +22,7 @@
                     </div>
                     <h6>Drag & Drop file Excel di sini atau <button class="btn btn-link p-0 text-primary fw-bold" onclick="document.getElementById('fileInput').click()">Pilih File</button></h6>
                     <p class="text-xs text-muted mt-2">Format file: Excel (.xlsx, .xls) only</p>
-                    <p class="text-xs text-muted"><strong>Kolom:</strong> Tanggal, Jenis, Cabang, Perihal, Kepada, Dari, Jabatan, Menyetujui</p>
+                    <p class="text-xs text-muted"><strong>Kolom:</strong> Tanggal, Jenis, Cabang, Perihal, Kepada, Dari, Jabatan, Menyetujui, Kode Perusahaan, Kode Unit (misalnya OPS-ICT-DEV)</p>
                     <p class="text-xs text-success"><i class="ri-lightbulb-line"></i> Nomor surat akan di-generate otomatis oleh sistem</p>
                     <div class="mt-3">
                         <a href="{{ route('admin.letters.import.template') }}" class="btn btn-outline-primary btn-sm">

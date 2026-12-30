@@ -37,7 +37,7 @@
                         <option value="">Semua Departemen</option>
                         @foreach($departments as $dept)
                         <option value="{{ $dept->id }}" {{ $departmentId == $dept->id ? 'selected' : '' }}>
-                            {{ $dept->name }}
+                            {{ $dept->full_path }}
                         </option>
                         @endforeach
                     </select>

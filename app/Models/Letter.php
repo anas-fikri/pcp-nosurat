@@ -189,6 +189,20 @@ class Letter extends Model
     }
 
     /**
+     * Kondisi untuk surat milik unit user dan semua unit di bawahnya. Surat lama
+     * tanpa department_id dicocokkan lewat nama departemennya.
+     */
+    public static function unitScope(User $user): \Closure
+    {
+        $ids = $user->accessibleUnitIds();
+        $names = Department::withTrashed()->whereIn('id', $ids)->pluck('name')->all();
+
+        return fn ($query) => $query
+            ->whereIn('nosurat.department_id', $ids)
+            ->orWhere(fn ($q) => $q->whereNull('nosurat.department_id')->whereIn('nosurat.departemen', $names));
+    }
+
+    /**
      * Scope by department.
      */
     public function scopeInDepartment($query, $departmentId)

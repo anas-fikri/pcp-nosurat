@@ -43,18 +43,15 @@ class DashboardController extends Controller
                 ->get();
         } else {
             // Admin: Limited to their department data only
-            $deptId = $user->department_id;
-            $deptName = $user->department?->name;
+            $unitIds = $user->accessibleUnitIds();
+            $scope = Letter::unitScope($user);
             
             $stats = [
                 'organizations' => 1, // Only their organization
-                'departments' => 1, // Only their department
+                'departments' => count($unitIds), // Unit mereka dan unit di bawahnya
                 'branches' => Branch::where('organization_id', $user->organization_id)->count(),
-                'users' => User::where('department_id', $deptId)->count(),
-                'letters' => Letter::where(function($q) use ($deptId, $deptName) {
-                    $q->where('department_id', $deptId)
-                      ->orWhere('departemen', $deptName);
-                })->count(),
+                'users' => User::whereIn('department_id', $unitIds)->count(),
+                'letters' => Letter::where($scope)->count(),
             ];
             
             // Get letter count for their department only
@@ -63,10 +60,7 @@ class DashboardController extends Controller
                     DB::raw('COALESCE(departments.name, nosurat.departemen, "Tidak diketahui") as departemen'),
                     DB::raw('count(*) as count')
                 )
-                ->where(function($q) use ($deptId, $deptName) {
-                    $q->where('nosurat.department_id', $deptId)
-                      ->orWhere('nosurat.departemen', $deptName);
-                })
+                ->where($scope)
                 ->groupBy('departments.name', 'nosurat.departemen')
                 ->orderBy('count', 'desc')
                 ->limit(10)

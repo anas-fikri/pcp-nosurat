@@ -52,7 +52,10 @@ class LetterApprovalService
         $targetLevel = $creator->position->hierarchy_level - 1;
         
         $approverPosition = \App\Models\Position::where('organization_id', $creator->organization_id)
-            ->where('department_id', $creator->department_id)
+            // Atasan bisa berada di unit pembuat atau unit di atasnya; jabatan tanpa unit berlaku umum.
+            ->where(fn ($q) => $q
+                ->whereIn('department_id', $creator->department?->lineage()->pluck('id') ?? [])
+                ->orWhereNull('department_id'))
             ->where('hierarchy_level', '<=', $targetLevel)
             ->where('hierarchy_level', '>', 0) // Sanity check
             ->orderBy('hierarchy_level', 'desc') // Get the closest higher level
@@ -95,8 +98,9 @@ class LetterApprovalService
         if ($workflow) {
             // Must have the required position
             return $user->position_id === $workflow->approver_position_id ||
-                   // OR be higher level in same dept (fallback logic)
-                   ($user->department_id === $letter->department_id && 
+                   // OR be higher level in the same unit or a unit above it (fallback logic)
+                   ($user->position &&
+                    in_array((int) $letter->department_id, $user->accessibleUnitIds(), true) &&
                     $user->position->hierarchy_level <= $workflow->approverPosition->hierarchy_level);
         }
 

@@ -138,7 +138,7 @@
                     </div>
                     <div class="card-body">
                         <div class="letter-number-display">
-                            <code class="fs-5">{{ $letter->letter_number }}</code>
+                            <code class="fs-5">{{ $letter->number }}</code>
                         </div>
                         <small class="text-muted d-block mt-2">
                             <i class="ri-information-line me-1"></i>
@@ -159,7 +159,7 @@
                         </div>
                         <div class="info-item mb-3">
                             <small class="text-muted d-block">Departemen</small>
-                            <strong>{{ $letter->department?->name ?? '-' }}</strong>
+                            <strong>{{ $letter->department?->full_path ?? '-' }}</strong>
                         </div>
                         <div class="info-item mb-3">
                             <small class="text-muted d-block">Tanggal Dibuat</small>

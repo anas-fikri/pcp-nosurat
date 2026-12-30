@@ -158,15 +158,15 @@
                 <div class="card-body">
                     <div class="alert alert-info">
                         <h6 class="alert-heading">Format:</h6>
-                        <code class="fs-6">{nomor urut}/{kode surat}/{kode org}/{kode dept}/{kode cabang}/{bulan romawi}/{tahun}</code>
+                        <code class="fs-6">{nomor urut}/{kode surat}/{kode org}/{kode unit}/{kode cabang}/{bulan romawi}/{tahun}</code>
                         <hr>
-                        <p class="mb-0"><strong>Contoh:</strong> <code>00001/SKP/YTP/HRD/JKT/I/2026</code></p>
+                        <p class="mb-0"><strong>Contoh:</strong> <code>00001/SKP/YTP/OPS-ICT-DEV/JKT/I/2026</code></p>
                     </div>
                     <ul class="list-unstyled mb-0">
                         <li><i class="ri-check-line text-success me-2"></i>5 digit nomor urut per departemen per tahun</li>
                         <li><i class="ri-check-line text-success me-2"></i>3 huruf kode jenis surat</li>
                         <li><i class="ri-check-line text-success me-2"></i>3 huruf kode organisasi</li>
-                        <li><i class="ri-check-line text-success me-2"></i>3 huruf kode departemen</li>
+                        <li><i class="ri-check-line text-success me-2"></i>Kode divisi, departemen, dan sub departemen</li>
                         <li><i class="ri-check-line text-success me-2"></i>3 huruf kode cabang</li>
                         <li><i class="ri-check-line text-success me-2"></i>Bulan dalam format romawi</li>
                         <li><i class="ri-check-line text-success me-2"></i>4 digit tahun</li>

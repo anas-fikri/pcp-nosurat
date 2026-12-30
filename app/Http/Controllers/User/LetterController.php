@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Models\Organization;
 use App\Services\LetterNumberingService;
 use DateTime;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class LetterController extends Controller
 {
@@ -35,21 +37,13 @@ class LetterController extends Controller
         $user = auth()->user();
         
         // Get all organization IDs the user belongs to (many-to-many + primary)
-        $userOrgIds = $user->organizations()->pluck('organizations.id')->toArray();
-        if (empty($userOrgIds)) {
-            $userOrgIds = [$user->organization_id];
-        }
-        if (!in_array($user->organization_id, $userOrgIds)) {
-            $userOrgIds[] = $user->organization_id;
-        }
-
-        $query = Letter::with(['letterType', 'department', 'branch', 'fromUser', 'organization'])
-            ->whereIn('organization_id', $userOrgIds);
+        $query = Letter::with(['letterType', 'department.parent.parent', 'branch', 'fromUser', 'organization'])
+            ->whereIn('organization_id', $user->accessibleOrganizationIds());
 
         // Super Admin: see all letters in organization
-        // Admin & Regular Users: see only letters in their department
+        // Admin & Regular Users: see letters in their unit and the units below it
         if (!$user->isSuperAdmin()) {
-            $query->where('department_id', $user->department_id);
+            $query->whereIn('department_id', $user->accessibleUnitIds());
         }
 
         // Status filter - default hanya tampilkan yang active
@@ -80,8 +74,9 @@ class LetterController extends Controller
     {
         $user = auth()->user();
         
-        // Get all active organizations (no restrictions based on user)
-        $organizations = Organization::active()->get();
+        // Hanya organisasi yang memang diterima oleh store()
+        $orgIds = $user->accessibleOrganizationIds();
+        $organizations = Organization::active()->whereIn('id', $orgIds)->get();
         
         $letterTypes = LetterType::where('organization_id', $user->organization_id)
             ->active()
@@ -91,9 +86,7 @@ class LetterController extends Controller
             ->active()
             ->get();
 
-        $departments = Department::where('organization_id', $user->organization_id)
-            ->active()
-            ->get();
+        $departments = Department::options($orgIds);
 
         $positions = Position::where('organization_id', $user->organization_id)
             ->active()
@@ -128,7 +121,13 @@ class LetterController extends Controller
             'organization_id' => 'required|exists:organizations,id',
             'letter_type_id' => 'required|exists:tipe_surat,id',
             'branch_id' => 'required|exists:branches,id',
-            'department_id' => 'required|exists:departments,id',
+            'department_id' => [
+                'required',
+                Rule::exists('departments', 'id')
+                    ->where('organization_id', $request->input('organization_id'))
+                    ->where('is_active', true)
+                    ->whereNull('deleted_at'),
+            ],
             'subject' => 'required|string|max:500',
             'letter_date' => 'required|date',
             'to_recipients' => 'required|array',
@@ -136,46 +135,47 @@ class LetterController extends Controller
             'position_id' => 'nullable|exists:positions,id',
             'approver_id' => 'nullable|exists:approvers,id',
             'status' => 'required|in:draft,pending_approval',
+        ], [
+            'department_id.exists' => 'Unit tidak aktif atau bukan milik organisasi yang dipilih.',
         ]);
 
         // Verify user has access to selected organization
-        $userOrganizations = $user->organizations()->pluck('organizations.id')->toArray();
-        if (!in_array($user->organization_id, $userOrganizations)) {
-            $userOrganizations[] = $user->organization_id;
+        if (!in_array((int) $validated['organization_id'], $user->accessibleOrganizationIds(), true)) {
+            return redirect()->back()->withInput()->with('error', 'Anda tidak memiliki akses ke organisasi ini.');
         }
 
-        if (!in_array((int) $validated['organization_id'], array_map('intval', $userOrganizations))) {
-            return redirect()->back()->with('error', 'Anda tidak memiliki akses ke organisasi ini.');
-        }
+        // Nomor dan surat disimpan dalam satu transaksi supaya kegagalan tidak membuang nomor.
+        $letter = DB::transaction(function () use ($validated, $user) {
+            $numberData = $this->letterNumberingService->generateLetterNumber(
+                $validated['organization_id'],
+                $validated['department_id'],
+                $validated['branch_id'],
+                $validated['letter_type_id'],
+                new DateTime($validated['letter_date'])
+            );
 
-        // Generate letter number
-        $numberData = $this->letterNumberingService->generateLetterNumber(
-            $validated['organization_id'],
-            $validated['department_id'],
-            $validated['branch_id'],
-            $validated['letter_type_id'],
-            new DateTime($validated['letter_date'])
-        );
+            return Letter::create([
+                'organization_id' => $validated['organization_id'],
+                'department_id' => $validated['department_id'],
+                'branch_id' => $validated['branch_id'],
+                'letter_type_id' => $validated['letter_type_id'],
+                'number' => $numberData['number'],
+                'subject' => $validated['subject'],
+                'from_user_id' => $validated['from_user_id'] ?? $user->id,
+                'to_recipients' => $validated['to_recipients'],
+                'letter_date' => $validated['letter_date'],
+                'status' => $validated['status'] === 'pending_approval' ? 'active' : 'non active',
+                // Nama disalin supaya tetap terbaca walau master datanya berubah.
+                'metadata' => [
+                    'approver_id' => $validated['approver_id'] ?? null,
+                    'approver_name' => \App\Models\Approver::find($validated['approver_id'] ?? null)?->name,
+                    'position_id' => $validated['position_id'] ?? null,
+                    'position_name' => Position::find($validated['position_id'] ?? null)?->name,
+                ],
+            ]);
+        }, 5);
 
-        $letter = Letter::create([
-            'organization_id' => $validated['organization_id'],
-            'department_id' => $validated['department_id'],
-            'branch_id' => $validated['branch_id'],
-            'letter_type_id' => $validated['letter_type_id'],
-            'number' => $numberData['number'],
-            'subject' => $validated['subject'],
-            'from_user_id' => $validated['from_user_id'] ?? $user->id,
-            'to_recipients' => $validated['to_recipients'],
-            'letter_date' => $validated['letter_date'],
-            'status' => 'non active',
-        ]);
-
-        // For submitted letters, set status to 'active'
-        if ($validated['status'] === 'pending_approval') {
-            $letter->update(['status' => 'active']);
-        }
-
-        $message = "Surat berhasil dibuat. Nomor: {$numberData['number']}";
+        $message = "Surat berhasil dibuat. Nomor: {$letter->number}";
 
         return redirect()->route('user.letters.index')
             ->with('success', $message);
@@ -188,7 +188,7 @@ class LetterController extends Controller
     {
         $this->authorizeLetter($letter);
         
-        $letter->load(['letterType', 'department', 'branch', 'fromUser', 'currentApprover', 'signedBy']);
+        $letter->load(['letterType', 'department.parent.parent', 'branch', 'fromUser', 'currentApprover', 'signedBy']);
         
         return view('user.letters.show', compact('letter'));
     }
@@ -272,7 +272,7 @@ class LetterController extends Controller
         $request->validate([
             'organization_id' => 'nullable|exists:organizations,id',
             'department_id' => 'nullable|exists:departments,id',
-            'letter_type_id' => 'required|exists:letter_types,id',
+            'letter_type_id' => 'required|exists:tipe_surat,id',
             'branch_id' => 'required|exists:branches,id',
             'letter_date' => 'required|date',
         ]);
@@ -304,8 +304,8 @@ class LetterController extends Controller
             return;
         }
 
-        // Admin and regular users can only access letters from their department
-        if ($letter->department_id !== $user->department_id) {
+        // Admin and regular users can only access letters from their unit and the units below it
+        if (!in_array((int) $letter->department_id, $user->accessibleUnitIds(), true)) {
             abort(403, 'Akses ditolak untuk surat ini.');
         }
     }

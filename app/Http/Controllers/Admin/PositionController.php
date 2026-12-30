@@ -47,11 +47,7 @@ class PositionController extends Controller
         $positions = $query->orderBy('hierarchy_level')->orderBy('name')->get();
         
         // Get departments for filter dropdown
-        $departments = Department::where('organization_id', $user->organization_id ?? null)
-            ->orWhereNull('organization_id')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $departments = Department::options([$user->organization_id]);
         
         // Stats
         $stats = [

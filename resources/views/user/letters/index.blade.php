@@ -10,7 +10,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
             <h4 class="mb-1">📄 Daftar Surat</h4>
-            <p class="text-muted mb-0">Kelola semua surat di departemen Anda</p>
+            <p class="text-muted mb-0">Kelola semua surat di unit Anda dan unit di bawahnya</p>
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <div class="btn-group" role="group">
@@ -65,7 +65,7 @@
                             <th>Nomor Surat</th>
                             <th>Perihal</th>
                             <th>Jenis</th>
-                            <th>Departemen</th>
+                            <th>Unit</th>
                             <th>Status</th>
                             <th>Tanggal</th>
                             <th>Aksi</th>
@@ -85,7 +85,7 @@
                                     {{ $letter->letterType->code ?? '-' }}
                                 </span>
                             </td>
-                            <td>{{ $letter->department->name ?? '-' }}</td>
+                            <td>{{ $letter->department?->full_path ?? '-' }}</td>
                             <td>
                                 <span class="badge {{ $letter->status_badge_class ?? 'bg-secondary' }}">
                                     {{ ucfirst(str_replace('_', ' ', $letter->status ?? 'draft')) }}
@@ -199,6 +199,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+</script>
 <style>
 .text-gradient {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);

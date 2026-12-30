@@ -83,9 +83,10 @@ class OrganizationController extends Controller
     {
         $this->authorizeOrganization($organization);
         
-        $organization->load(['departments', 'branches', 'users']);
+        $organization->load(['branches', 'users']);
+        $units = \App\Models\Department::options([$organization->id]);
         
-        return view('admin.organizations.show', compact('organization'));
+        return view('admin.organizations.show', compact('organization', 'units'));
     }
 
     /**

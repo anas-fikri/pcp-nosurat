@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Services\ReportService;
 use App\Services\ExcelExportService;
 use App\Models\Department;
+use App\Models\User;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportController extends Controller
@@ -33,23 +34,17 @@ class ReportController extends Controller
         $endDate = $request->get('end_date', now()->format('Y-m-d'));
         $departmentId = $request->get('department_id');
 
-        // For admin (non-super admin), force filter to their department only
-        if (!$user->isSuperAdmin() && !$departmentId) {
-            $departmentId = $user->department_id;
-        }
+        $unitIds = $this->unitFilter($user, $departmentId);
 
         // Get stats
-        $summary = $this->reportService->getSummaryReport($organizationId, $startDate, $endDate, $departmentId);
-        $departmentStats = $this->reportService->getDepartmentLetterStats($organizationId, $departmentId, $startDate, $endDate);
-        $monthlyTrend = $this->reportService->getMonthlyTrend($organizationId, $startDate, $endDate, $departmentId);
-        $letterTypeDistribution = $this->reportService->getLetterTypeDistribution($organizationId, $startDate, $endDate, $departmentId);
-        $topUsers = $this->reportService->getTopUsersByLetterCount($organizationId, 5, $startDate, $endDate, $departmentId);
+        $summary = $this->reportService->getSummaryReport($organizationId, $startDate, $endDate, $unitIds);
+        $departmentStats = $this->reportService->getDepartmentLetterStats($organizationId, $unitIds, $startDate, $endDate);
+        $monthlyTrend = $this->reportService->getMonthlyTrend($organizationId, $startDate, $endDate, $unitIds);
+        $letterTypeDistribution = $this->reportService->getLetterTypeDistribution($organizationId, $startDate, $endDate, $unitIds);
+        $topUsers = $this->reportService->getTopUsersByLetterCount($organizationId, 5, $startDate, $endDate, $unitIds);
 
         // Get departments for filter
-        $departments = Department::where('organization_id', $organizationId)
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $departments = Department::options([$organizationId]);
 
         return view('admin.reports.index', compact(
             'summary',
@@ -79,7 +74,7 @@ class ReportController extends Controller
         // Generate beautiful Excel
         $spreadsheet = $this->excelService->exportLetters(
             $organizationId,
-            $departmentId,
+            $this->unitFilter($user, $departmentId),
             $startDate,
             $endDate
         );
@@ -96,5 +91,21 @@ class ReportController extends Controller
             'Cache-Control' => 'max-age=0',
         ]);
     }
-}
 
+    /**
+     * Unit yang dipilih beserta semua unit di bawahnya. Null berarti tanpa filter.
+     * Selain Super Admin, hasilnya dibatasi ke unit yang boleh dilihat user.
+     */
+    private function unitFilter(User $user, int|string|null $departmentId): ?array
+    {
+        $requested = $departmentId ? Department::idsWithDescendants($departmentId) : null;
+
+        if ($user->isSuperAdmin()) {
+            return $requested;
+        }
+
+        $accessible = $user->accessibleUnitIds();
+
+        return $requested === null ? $accessible : array_values(array_intersect($requested, $accessible));
+    }
+}

@@ -3,6 +3,9 @@
 @section('title', 'Manajemen User')
 
 @section('content')
+@if($errors->any())
+<div class="alert alert-danger">{{ $errors->first() }}</div>
+@endif
     @include('partials.top-wrapper')
     @include('partials.title-meta', ['title' => 'Manajemen User', 'subtitle' => 'Admin'])
 
@@ -95,7 +98,7 @@
                                                     <small class="text-muted">{{ $user->organizations->count() }} organisasi</small>
                                                 @else
                                                     <span class="fw-medium">{{ $user->organization->name ?? '-' }}</span>
-                                                    <small class="text-muted">{{ $user->department->name ?? '-' }}</small>
+                                                    <small class="text-muted">{{ $user->department?->full_path ?? '-' }}</small>
                                                 @endif
                                             </div>
                                         </td>
@@ -230,7 +233,7 @@
                                 <select class="form-select" name="department_id" required>
                                     <option value="">- Pilih Departemen -</option>
                                     @foreach($departments as $dept)
-                                        <option value="{{ $dept->id }}">{{ $dept->name }}</option>
+                                        <option value="{{ $dept->id }}">{{ $dept->organization->code }}: {{ $dept->code_path }} - {{ $dept->full_path }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -337,7 +340,7 @@
                                 <select class="form-select" name="department_id" id="edit_department_id" required>
                                     <option value="">- Pilih Departemen -</option>
                                     @foreach($departments as $dept)
-                                        <option value="{{ $dept->id }}">{{ $dept->name }}</option>
+                                        <option value="{{ $dept->id }}">{{ $dept->organization->code }}: {{ $dept->code_path }} - {{ $dept->full_path }}</option>
                                     @endforeach
                                 </select>
                             </div>

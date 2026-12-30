@@ -75,9 +75,9 @@ Route::middleware(['auth'])->group(function () {
             
             // Master Data Resources (Super Admin Only)
             Route::resource('organizations', Admin\OrganizationController::class);
-            Route::resource('departments', Admin\DepartmentController::class);
-            Route::resource('branches', Admin\BranchController::class);
-            Route::resource('letter-types', Admin\LetterTypeController::class);
+            Route::resource('departments', Admin\DepartmentController::class)->except(['show']);
+            Route::resource('branches', Admin\BranchController::class)->except(['show']);
+            Route::resource('letter-types', Admin\LetterTypeController::class)->except(['show']);
             Route::resource('positions', Admin\PositionController::class)->except(['create', 'show']);
             Route::resource('approvers', Admin\ApproverController::class)->except(['show']);
 

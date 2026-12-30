@@ -86,7 +86,7 @@
                         <option value="">Semua Departemen</option>
                         @foreach($departments as $dept)
                         <option value="{{ $dept->id }}" {{ request('department') == $dept->id ? 'selected' : '' }}>
-                            {{ $dept->name }}
+                            {{ $dept->full_path }}
                         </option>
                         @endforeach
                     </select>
@@ -271,7 +271,7 @@
                             <select name="department_id" id="department_id" class="form-select form-select-modern">
                                 <option value="">Semua Departemen</option>
                                 @foreach($departments as $dept)
-                                <option value="{{ $dept->id }}">{{ $dept->name }}</option>
+                                <option value="{{ $dept->id }}">{{ $dept->full_path }}</option>
                                 @endforeach
                             </select>
                             <small class="text-muted">Kosongkan jika jabatan berlaku untuk semua departemen</small>

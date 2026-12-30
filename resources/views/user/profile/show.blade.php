@@ -95,7 +95,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small">Departemen</label>
-                            <p class="fw-medium mb-0">{{ $user->department->name ?? '-' }}</p>
+                            <p class="fw-medium mb-0">{{ $user->department?->full_path ?? '-' }}</p>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small">Cabang</label>

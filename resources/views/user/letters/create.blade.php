@@ -9,6 +9,10 @@
     <form action="{{ route('user.letters.store') }}" method="POST" id="letter-form">
         @csrf
         
+        @if(session('error'))
+        <div class="alert alert-danger">{{ session('error') }}</div>
+        @endif
+
         <div class="row">
             {{-- Main Form --}}
             <div class="col-lg-8">
@@ -52,12 +56,12 @@
 
                             {{-- Department --}}
                             <div class="col-md-6">
-                                <label class="form-label">Departemen <span class="text-danger">*</span></label>
+                                <label class="form-label">Unit (Divisi / Departemen / Sub) <span class="text-danger">*</span></label>
                                 <select name="department_id" id="department_id" class="form-select @error('department_id') is-invalid @enderror" required>
-                                    <option value="">-- Pilih Departemen --</option>
+                                    <option value="">-- Pilih Unit --</option>
                                     @foreach($departments as $dept)
-                                    <option value="{{ $dept->id }}" data-code="{{ $dept->code }}" {{ old('department_id', auth()->user()->department_id) == $dept->id ? 'selected' : '' }}>
-                                        {{ $dept->name }} ({{ $dept->code }})
+                                    <option value="{{ $dept->id }}" data-org="{{ $dept->organization_id }}" {{ old('department_id', auth()->user()->department_id) == $dept->id ? 'selected' : '' }}>
+                                        {{ $dept->code_path }} - {{ $dept->full_path }}
                                     </option>
                                     @endforeach
                                 </select>
@@ -166,6 +170,16 @@
             {{-- Sidebar --}}
             <div class="col-lg-4">
 
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Perkiraan Nomor</h5>
+                    </div>
+                    <div class="card-body">
+                        <code class="fs-6" id="preview-number">-</code>
+                        <small class="text-muted d-block mt-2">Nomor final ditetapkan saat surat dikirim.</small>
+                    </div>
+                </div>
+
                 {{-- Submit Actions --}}
                 <div class="card">
                     <div class="card-header">
@@ -202,20 +216,29 @@ document.addEventListener('DOMContentLoaded', function() {
     const branchSelect = document.getElementById('branch_id');
     const letterDateInput = document.getElementById('letter_date');
     const previewNumber = document.getElementById('preview-number');
-    const refreshBtn = document.getElementById('refresh-preview');
+    const unitOptions = Array.from(departmentSelect.options);
+
+    function filterUnits() {
+        const selected = departmentSelect.value;
+        departmentSelect.replaceChildren(...unitOptions.filter(o => !o.value || o.dataset.org === organizationSelect.value));
+        departmentSelect.value = selected;
+        if (departmentSelect.selectedIndex < 0) departmentSelect.value = '';
+    }
 
     function updatePreview() {
+        previewNumber.textContent = '-';
         const organizationId = organizationSelect.value;
         const departmentId = departmentSelect.value;
         const letterTypeId = letterTypeSelect.value;
         const branchId = branchSelect.value;
         const letterDate = letterDateInput.value;
 
-        if (letterTypeId && branchId && letterDate) {
+        if (organizationId && departmentId && letterTypeId && branchId && letterDate) {
             fetch('{{ route("user.letters.preview-number") }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
                 body: JSON.stringify({
@@ -238,14 +261,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    organizationSelect.addEventListener('change', updatePreview);
+    organizationSelect.addEventListener('change', function() { filterUnits(); updatePreview(); });
     departmentSelect.addEventListener('change', updatePreview);
     letterTypeSelect.addEventListener('change', updatePreview);
     branchSelect.addEventListener('change', updatePreview);
     letterDateInput.addEventListener('change', updatePreview);
-    refreshBtn.addEventListener('click', updatePreview);
 
     // Initial preview on page load
+    filterUnits();
     updatePreview();
 });
 </script>

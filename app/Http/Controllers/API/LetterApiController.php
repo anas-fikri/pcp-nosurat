@@ -106,7 +106,7 @@ class LetterApiController extends Controller
     public function store(Request $request, \App\Services\LetterApprovalService $approvalService): JsonResponse
     {
         $validated = $request->validate([
-            'letter_type_id' => 'required|exists:letter_types,id',
+            'letter_type_id' => 'required|exists:tipe_surat,id',
             'subject' => 'required|string|max:255',
             'content' => 'nullable|string',
             'letter_date' => 'required|date',
@@ -289,7 +289,7 @@ class LetterApiController extends Controller
     public function previewNumber(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'letter_type_id' => 'required|exists:letter_types,id',
+            'letter_type_id' => 'required|exists:tipe_surat,id',
             'letter_date' => 'required|date',
         ]);
 

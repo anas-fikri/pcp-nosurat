@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Department;
 use App\Models\Organization;
+use Illuminate\Validation\Rule;
 
 class DepartmentController extends Controller
 {
@@ -16,12 +17,14 @@ class DepartmentController extends Controller
     {
         $user = auth()->user();
         
-        $departments = Department::with(['organization', 'parent', 'head'])
+        $departments = Department::with(['organization', 'parent.parent', 'head'])
             ->withCount(['users', 'letters'])
             ->when(!$user->isSuperAdmin(), function ($query) use ($user) {
                 return $query->where('organization_id', $user->organization_id);
             })
-            ->get();
+            ->get()
+            ->sortBy(fn (Department $unit) => [$unit->organization_id, $unit->code_path])
+            ->values();
 
         return view('admin.departments.index', compact('departments'));
     }
@@ -31,19 +34,7 @@ class DepartmentController extends Controller
      */
     public function create()
     {
-        $user = auth()->user();
-        
-        $organizations = $user->isSuperAdmin()
-            ? Organization::active()->get()
-            : Organization::where('id', $user->organization_id)->get();
-            
-        $parentDepartments = Department::active()
-            ->when(!$user->isSuperAdmin(), function ($query) use ($user) {
-                return $query->where('organization_id', $user->organization_id);
-            })
-            ->get();
-
-        return view('admin.departments.create', compact('organizations', 'parentDepartments'));
+        return view('admin.departments.create', $this->formData());
     }
 
     /**
@@ -51,33 +42,11 @@ class DepartmentController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'organization_id' => 'required|exists:organizations,id',
-            'parent_id' => 'nullable|exists:departments,id',
-            'code' => 'required|string|size:3',
-            'name' => 'required|string|max:100',
-            'description' => 'nullable|string',
-            'management_code' => 'required|string|size:3|unique:departments',
-        ]);
-
-        $validated['code'] = strtoupper($validated['code']);
-        $validated['management_code'] = strtoupper($validated['management_code']);
-        $validated['is_active'] = true;
-
-        Department::create($validated);
+        // Aturan induk, level, dan keunikan kode ada di model Department.
+        Department::create($this->validated($request) + ['is_active' => true]);
 
         return redirect()->route('admin.departments.index')
-            ->with('success', 'Department created successfully.');
-    }
-
-    /**
-     * Display the specified department.
-     */
-    public function show(Department $department)
-    {
-        $department->load(['organization', 'parent', 'children', 'users', 'head']);
-        
-        return view('admin.departments.show', compact('department'));
+            ->with('success', 'Unit berhasil ditambahkan.');
     }
 
     /**
@@ -85,20 +54,7 @@ class DepartmentController extends Controller
      */
     public function edit(Department $department)
     {
-        $user = auth()->user();
-        
-        $organizations = $user->isSuperAdmin()
-            ? Organization::active()->get()
-            : Organization::where('id', $user->organization_id)->get();
-            
-        $parentDepartments = Department::active()
-            ->where('id', '!=', $department->id)
-            ->when(!$user->isSuperAdmin(), function ($query) use ($user) {
-                return $query->where('organization_id', $user->organization_id);
-            })
-            ->get();
-
-        return view('admin.departments.edit', compact('department', 'organizations', 'parentDepartments'));
+        return view('admin.departments.edit', ['department' => $department] + $this->formData());
     }
 
     /**
@@ -106,21 +62,10 @@ class DepartmentController extends Controller
      */
     public function update(Request $request, Department $department)
     {
-        $validated = $request->validate([
-            'organization_id' => 'required|exists:organizations,id',
-            'parent_id' => 'nullable|exists:departments,id',
-            'code' => 'required|string|size:3',
-            'name' => 'required|string|max:100',
-            'description' => 'nullable|string',
-            'is_active' => 'boolean',
-        ]);
-
-        $validated['code'] = strtoupper($validated['code']);
-
-        $department->update($validated);
+        $department->update($this->validated($request) + ['is_active' => $request->boolean('is_active')]);
 
         return redirect()->route('admin.departments.index')
-            ->with('success', 'Department updated successfully.');
+            ->with('success', 'Unit berhasil diperbarui.');
     }
 
     /**
@@ -128,13 +73,53 @@ class DepartmentController extends Controller
      */
     public function destroy(Department $department)
     {
-        if ($department->users()->count() > 0) {
-            return back()->with('error', 'Cannot delete department with users.');
+        $usedBy = array_keys(array_filter([
+            'unit di bawahnya' => $department->children()->exists(),
+            'user' => $department->users()->exists(),
+            'jabatan' => $department->positions()->exists(),
+            'surat' => $department->letters()->exists(),
+        ]));
+
+        if ($usedBy) {
+            return back()->with('error', 'Unit tidak bisa dihapus karena masih memiliki '.implode(', ', $usedBy).'. Nonaktifkan saja unitnya.');
         }
 
         $department->delete();
 
         return redirect()->route('admin.departments.index')
-            ->with('success', 'Department deleted successfully.');
+            ->with('success', 'Unit berhasil dihapus.');
+    }
+
+    private function formData(): array
+    {
+        $organizations = Organization::active()->get();
+
+        return [
+            'organizations' => $organizations,
+            'parents' => Department::options($organizations->pluck('id')->all())
+                ->where('level', '!=', Department::SUB_DEPARTMENT),
+        ];
+    }
+
+    private function validated(Request $request): array
+    {
+        $request->merge([
+            'code' => strtoupper(trim((string) $request->input('code'))),
+            'management_code' => strtoupper(trim((string) $request->input('management_code'))) ?: null,
+            // Input induk disembunyikan untuk divisi, tetapi nilainya bisa tetap terkirim.
+            'parent_id' => $request->input('level') === Department::DIVISION ? null : $request->input('parent_id'),
+        ]);
+
+        return $request->validate([
+            'organization_id' => 'required|exists:organizations,id',
+            'level' => ['required', Rule::in(array_keys(Department::LEVELS))],
+            'parent_id' => 'nullable|exists:departments,id',
+            'code' => ['required', 'string', 'max:10', 'regex:/^[A-Z0-9]+$/'],
+            'name' => 'required|string|max:100',
+            'description' => 'nullable|string',
+            'management_code' => ['nullable', 'string', 'max:40', Rule::unique('departments')->ignore($request->route('department'))],
+        ], [
+            'code.regex' => 'Kode hanya boleh berisi huruf dan angka.',
+        ]);
     }
 }

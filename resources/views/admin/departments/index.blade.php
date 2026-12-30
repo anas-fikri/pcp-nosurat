@@ -1,18 +1,18 @@
 @extends('partials.layouts.master')
 
-@section('title', 'Daftar Departemen | NoSurat v4.0')
+@section('title', 'Struktur Unit | NoSurat v4.0')
 @section('sub-title', 'Master Data')
-@section('pagetitle', 'Departemen')
+@section('pagetitle', 'Struktur Unit')
 
 @section('content')
 <div class="departments-index">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h4 class="mb-1">Daftar Departemen</h4>
-            <p class="text-muted mb-0">Kelola departemen dalam organisasi</p>
+            <h4 class="mb-1">Struktur Unit</h4>
+            <p class="text-muted mb-0">Divisi, departemen, dan sub departemen</p>
         </div>
         <a href="{{ route('admin.departments.create') }}" class="btn btn-primary">
-            <i class="ri-add-line me-1"></i> Tambah Departemen
+            <i class="ri-add-line me-1"></i> Tambah Unit
         </a>
     </div>
 
@@ -24,16 +24,26 @@
     </div>
     @endif
 
+    @if(session('error'))
+    <div class="alert alert-danger">{{ session('error') }}</div>
+    @endif
+
+    @if($unmapped = $departments->where('level', 'department')->whereNull('parent_id')->count())
+    <div class="alert alert-warning">
+        {{ $unmapped }} departemen belum dipasangkan ke divisi. Nomor suratnya masih memakai kode departemen saja.
+    </div>
+    @endif
+
     <div class="card">
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
                     <thead>
                         <tr>
-                            <th>Kode</th>
+                            <th>Kode Nomor</th>
                             <th>Nama</th>
                             <th>Organisasi</th>
-                            <th>Parent</th>
+                            <th>Level</th>
                             <th class="text-center">Users</th>
                             <th class="text-center">Surat</th>
                             <th class="text-center">Status</th>
@@ -43,9 +53,9 @@
                     <tbody>
                         @forelse($departments as $dept)
                         <tr>
-                            <td><span class="badge badge-gradient-primary">{{ $dept->code }}</span></td>
+                            <td><span class="badge badge-gradient-primary">{{ $dept->code_path }}</span></td>
                             <td>
-                                <div class="d-flex align-items-center gap-2">
+                                <div class="d-flex align-items-center gap-2" style="padding-left: {{ ($dept->lineage()->count() - 1) * 1.5 }}rem">
                                     <div class="avatar avatar-sm avatar-gradient">
                                         <i class="ri-team-line"></i>
                                     </div>
@@ -53,7 +63,7 @@
                                 </div>
                             </td>
                             <td>{{ $dept->organization->short_name ?? '-' }}</td>
-                            <td>{{ $dept->parent->name ?? '-' }}</td>
+                            <td>{{ $dept->level_label }}</td>
                             <td class="text-center">
                                 <span class="badge bg-info-subtle text-info">{{ $dept->users_count ?? 0 }}</span>
                             </td>
@@ -72,7 +82,7 @@
                                     <a href="{{ route('admin.departments.edit', $dept) }}" class="btn btn-soft-warning btn-sm">
                                         <i class="ri-pencil-line"></i>
                                     </a>
-                                    <form action="{{ route('admin.departments.destroy', $dept) }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Departemen?" data-text="Yakin ingin menghapus departemen ini?" data-confirm="Ya, Hapus!" data-icon="warning">
+                                    <form action="{{ route('admin.departments.destroy', $dept) }}" method="POST" class="d-inline swal-confirm-form" data-title="Hapus Unit?" data-text="Yakin ingin menghapus unit ini?" data-confirm="Ya, Hapus!" data-icon="warning">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-soft-danger btn-sm"><i class="ri-delete-bin-line"></i></button>
@@ -87,10 +97,10 @@
                                     <div class="empty-state-icon" style="width:80px;height:80px;">
                                         <i class="ri-team-line" style="font-size:2rem;"></i>
                                     </div>
-                                    <h5>Belum Ada Departemen</h5>
-                                    <p class="text-muted mb-3">Mulai dengan menambahkan departemen pertama</p>
+                                    <h5>Belum Ada Unit</h5>
+                                    <p class="text-muted mb-3">Mulai dengan menambahkan divisi pertama</p>
                                     <a href="{{ route('admin.departments.create') }}" class="btn btn-primary btn-sm">
-                                        <i class="ri-add-line me-1"></i> Tambah Departemen
+                                        <i class="ri-add-line me-1"></i> Tambah Unit
                                     </a>
                                 </div>
                             </td>

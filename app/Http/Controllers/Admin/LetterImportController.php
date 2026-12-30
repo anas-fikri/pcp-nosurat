@@ -7,9 +7,12 @@ use App\Models\Letter;
 use App\Models\LetterType;
 use App\Models\Department;
 use App\Models\Organization;
+use App\Models\Branch;
+use App\Models\User;
 use App\Services\LetterNumberingService;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -87,6 +90,10 @@ class LetterImportController extends Controller
             $spreadsheet = IOFactory::load($file->getPathname());
             $sheet = $spreadsheet->getActiveSheet();
             $rows = $sheet->toArray();
+            foreach ($rows as $i => $row) {
+                // Nilai mentah, supaya tanggal tidak bergantung pada format tampilan sel.
+                $rows[$i][0] = $sheet->getCell('A' . ($i + 1))->getCalculatedValue();
+            }
 
             // Remove header rows (row 1 = instructions, row 2 = empty, row 3 = headers)
             // Data starts from row 4 (index 3)
@@ -102,8 +109,8 @@ class LetterImportController extends Controller
         $previewData = [];
         $user = auth()->user();
         
-        // Simulating sequence
-        $simulatedCounters = []; 
+        // Jumlah baris sebelumnya per counter
+        $offsets = [];
 
         foreach ($rows as $index => $row) {
             if (empty($row[0])) continue; // Skip empty rows
@@ -121,105 +128,43 @@ class LetterImportController extends Controller
             // J: kode departemen (9)
             
             try {
-                $date = \Carbon\Carbon::parse($row[0]);
-                $typeCode = trim($row[1] ?? '');
-                $branchCode = strtoupper(trim($row[2] ?? ''));
+                $date = $this->parseDate($row[0]);
                 $subject = trim($row[3] ?? '');
-                $kepada = trim($row[4] ?? '');
-                $dari = trim($row[5] ?? '');
-                $jabatan = trim($row[6] ?? '');
-                $menyetujui = trim($row[7] ?? '');
-                $kodePerusahaan = strtoupper(trim($row[8] ?? '')); // Kode Perusahaan (YTP, PBA, etc.)
-                $kodeDepartemen = strtoupper(trim($row[9] ?? '')); // Kode Departemen
+                $kodePerusahaan = strtoupper(trim($row[8] ?? ''));
 
-                if (empty($kodePerusahaan)) {
-                    $previewData[] = [
-                        'status' => 'error',
-                        'message' => "Kode Perusahaan kosong (harus YTP atau PBA)",
-                        'row' => $index + 4
-                    ];
-                    continue;
+                $org = $this->resolveOrganization($user, Organization::where('code', $kodePerusahaan)->first()?->id, $kodePerusahaan);
+                $type = $this->resolveType($org, trim($row[1] ?? ''));
+                $branch = $this->resolveBranch($org, strtoupper(trim($row[2] ?? '')));
+                $unit = $this->resolveUnit($org, trim($row[9] ?? ''), $user);
+
+                if ($subject === '') {
+                    throw new \InvalidArgumentException('Perihal kosong');
                 }
 
-                // Find Organization by code from Excel
-                $org = Organization::where('code', $kodePerusahaan)->first();
-                if (!$org) {
-                    $previewData[] = [
-                        'status' => 'error',
-                        'message' => "Kode Perusahaan tidak ditemukan: $kodePerusahaan",
-                        'row' => $index + 4
-                    ];
-                    continue;
-                }
-                $orgId = $org->id;
+                $key = "{$org->id}-{$unit->counterUnitId()}-{$date->format('Y')}";
+                $offset = $offsets[$key] ?? 0;
+                $offsets[$key] = $offset + 1;
 
-                // Find Letter Type by code - use organization from Excel
-                $type = LetterType::where('code', $typeCode)
-                    ->where('organization_id', $orgId)
-                    ->first();
-
-                // Use department code from Excel, fallback to user's department
-                $dept = $user->department;
-                $deptId = $dept ? $dept->id : 1;
-                $deptCode = !empty($kodeDepartemen) ? $kodeDepartemen : ($dept ? $dept->code : 'DEPT');
-
-                if (!$type) {
-                    $previewData[] = [
-                        'status' => 'error',
-                        'message' => "Kode Jenis Surat tidak ditemukan: $typeCode",
-                        'row' => $index + 4 // Actual Excel row number
-                    ];
-                    continue;
-                }
-
-                if (empty($branchCode)) {
-                    $previewData[] = [
-                        'status' => 'error',
-                        'message' => "Kode Cabang kosong",
-                        'row' => $index + 4
-                    ];
-                    continue;
-                }
-
-                // Simulate Numbering - use organization from Excel
-                $key = "{$orgId}-{$deptId}-{$date->format('Y')}";
-                if (!isset($simulatedCounters[$key])) {
-                     $simulatedCounters[$key] = $this->numberingService->getCurrentCounter($orgId, $deptId, $date->format('Y'));
-                }
-                $simulatedCounters[$key]++;
-                
-                // Construct preview number - use kodePerusahaan from Excel
-                $romanMonth = $this->toRoman($date->format('n'));
-                
-                $generatedNumber = sprintf(
-                    '%05d/%s/%s/%s/%s/%s/%s',
-                    $simulatedCounters[$key],
-                    strtoupper($type->code),
-                    $kodePerusahaan, // Use company code from Excel (YTP or PBA)
-                    strtoupper($deptCode),
-                    $branchCode, // Use branch code from Excel
-                    $romanMonth,
-                    $date->format('Y')
+                $preview = $this->numberingService->previewLetterNumber(
+                    $org->id, $unit->id, $branch->id, $type->id, $date, $offset
                 );
 
                 $previewData[] = [
                     'status' => 'valid',
-                    'row_data' => $row,
-                    'generated_number' => $generatedNumber,
+                    'generated_number' => $preview['number'],
                     'details' => [
                         'date' => $date->format('Y-m-d'),
                         'subject' => $subject,
-                        'to' => $kepada,
-                        'from' => $dari,
-                        'position' => $jabatan,
-                        'approver' => $menyetujui,
+                        'to' => trim($row[4] ?? ''),
+                        'from' => trim($row[5] ?? ''),
+                        'position' => trim($row[6] ?? ''),
+                        'approver' => trim($row[7] ?? ''),
                         'type_id' => $type->id,
                         'type_code' => $type->code,
                         'type_name' => $type->name,
-                        'branch_code' => $branchCode, // Store branch code as string
-                        'department_id' => $deptId,
-                        'company_code' => $kodePerusahaan, // Store company code (YTP, PBA)
-                        'organization_id' => $orgId, // Store organization ID for store
+                        'branch_code' => $branch->code,
+                        'department_id' => $unit->id,
+                        'organization_id' => $org->id,
                     ]
                 ];
 
@@ -250,12 +195,6 @@ class LetterImportController extends Controller
                 'user_id' => auth()->id(),
             ]);
             
-            // Clean up output buffer
-            if (ob_get_level() > 0) {
-                ob_end_clean();
-            }
-            restore_error_handler();
-            
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
@@ -283,29 +222,25 @@ class LetterImportController extends Controller
                 
                 $details = $item['details'];
                 
-                // Real Generation - find branch by code from Excel, fallback to user's branch
-                $branch = \App\Models\Branch::where('code', $details['branch_code'])->first();
-                if (!$branch) {
-                    throw new \Exception("Branch dengan kode '{$details['branch_code']}' tidak ditemukan.");
-                }
-                $branchId = $branch->id;
-
-                // Use organization from Excel data, not user's default org
-                $orgId = $details['organization_id'] ?? $user->organization_id;
+                // Data datang dari browser, jadi semua relasinya diperiksa ulang.
+                $org = $this->resolveOrganization($user, $details['organization_id'] ?? null);
+                $type = LetterType::where('organization_id', $org->id)->active()->findOrFail($details['type_id'] ?? null);
+                $branch = $this->resolveBranch($org, $details['branch_code'] ?? '');
+                $unit = Department::where('organization_id', $org->id)->active()->findOrFail($details['department_id'] ?? null);
 
                 $numberData = $this->numberingService->generateLetterNumber(
-                    $orgId,
-                    $details['department_id'],
-                    $branchId,
-                    $details['type_id'],
+                    $org->id,
+                    $unit->id,
+                    $branch->id,
+                    $type->id,
                     new \DateTime($details['date'])
                 );
 
                 Letter::create([
-                    'organization_id' => $orgId,
-                    'department_id' => $details['department_id'],
-                    'branch_id' => $branchId,
-                    'letter_type_id' => $details['type_id'],
+                    'organization_id' => $org->id,
+                    'department_id' => $unit->id,
+                    'branch_id' => $branch->id,
+                    'letter_type_id' => $type->id,
                     'from_user_id' => $user->id,
                     'number' => $numberData['number'],
                     'subject' => $details['subject'],
@@ -313,6 +248,10 @@ class LetterImportController extends Controller
                     'letter_date' => $details['date'],
                     'to_recipients' => ['name' => $details['to']],
                     'status' => 'active',
+                    'metadata' => [
+                        'approver_name' => $details['approver'] ?? null,
+                        'position_name' => $details['position'] ?? null,
+                    ],
                 ]);
                 $importedCount++;
             }
@@ -394,7 +333,7 @@ class LetterImportController extends Controller
             'G3' => 'Jabatan',
             'H3' => 'Menyetujui',
             'I3' => 'Kode Perusahaan',
-            'J3' => 'Kode Departemen',
+            'J3' => 'Kode Unit',
         ];
         
         foreach ($headers as $cell => $value) {
@@ -435,7 +374,7 @@ class LetterImportController extends Controller
             'G4' => 'Manager',
             'H4' => 'Nama Approver',
             'I4' => 'YTP', // Contoh kode perusahaan (YTP atau PBA)
-            'J4' => 'IT', // Contoh kode departemen
+            'J4' => $this->unitOptions($user)->last()?->code_path ?? 'OPS-ICT-DEV', // Kode unit lengkap
         ];
         
         foreach ($exampleData as $cell => $value) {
@@ -469,7 +408,7 @@ class LetterImportController extends Controller
         $sheet->getColumnDimension('G')->setWidth(20); // Jabatan
         $sheet->getColumnDimension('H')->setWidth(25); // Menyetujui
         $sheet->getColumnDimension('I')->setWidth(18); // Kode Perusahaan
-        $sheet->getColumnDimension('J')->setWidth(18); // Kode Departemen
+        $sheet->getColumnDimension('J')->setWidth(22); // Kode Unit
 
         // ========== Sheet 2: Kode Jenis Surat (Reference) ==========
         $refSheet = $spreadsheet->createSheet();
@@ -507,6 +446,18 @@ class LetterImportController extends Controller
         $refSheet->getColumnDimension('A')->setWidth(15);
         $refSheet->getColumnDimension('B')->setWidth(40);
 
+        // ========== Sheet 3: Kode Unit (Reference) ==========
+        $unitSheet = $spreadsheet->createSheet();
+        $unitSheet->setTitle('Kode Unit');
+        $unitSheet->fromArray(['Kode Perusahaan', 'Kode Unit', 'Level', 'Nama Unit'], null, 'A1');
+        $unitSheet->getStyle('A1:D1')->getFont()->setBold(true);
+        foreach ($this->unitOptions($user) as $i => $unit) {
+            $unitSheet->fromArray([$unit->organization->code, $unit->code_path, $unit->level_label, $unit->full_path], null, 'A' . ($i + 2));
+        }
+        foreach (['A' => 18, 'B' => 22, 'C' => 18, 'D' => 60] as $col => $width) {
+            $unitSheet->getColumnDimension($col)->setWidth($width);
+        }
+
         // Set active sheet back to first
         $spreadsheet->setActiveSheetIndex(0);
 
@@ -523,8 +474,84 @@ class LetterImportController extends Controller
         ]);
     }
 
-    private function toRoman($month) {
-        $map = [1=>'I',2=>'II',3=>'III',4=>'IV',5=>'V',6=>'VI',7=>'VII',8=>'VIII',9=>'IX',10=>'X',11=>'XI',12=>'XII'];
-        return $map[$month] ?? '';
+    private function unitOptions(User $user)
+    {
+        return Department::options($user->accessibleOrganizationIds());
+    }
+
+    /**
+     * Tanggal dari sel tanggal Excel, atau teks YYYY-MM-DD / DD/MM/YYYY / DD-MM-YYYY.
+     * Format lain ditolak karena 01/02/2026 bisa terbaca sebagai 2 Januari.
+     */
+    private function parseDate(mixed $value): \DateTime
+    {
+        if (is_numeric($value)) {
+            return ExcelDate::excelToDateTimeObject((float) $value);
+        }
+
+        foreach (['!Y-m-d', '!d/m/Y', '!d-m-Y'] as $format) {
+            $date = \DateTime::createFromFormat($format, trim((string) $value));
+            $errors = \DateTime::getLastErrors();
+            if ($date && ! ($errors && $errors['warning_count'])) {
+                return $date;
+            }
+        }
+
+        throw new \InvalidArgumentException("Tanggal tidak dikenali: {$value} (pakai YYYY-MM-DD atau DD/MM/YYYY)");
+    }
+
+    private function resolveOrganization(User $user, mixed $id, ?string $label = null): Organization
+    {
+        if (! $id) {
+            throw new \InvalidArgumentException($label ? "Kode Perusahaan tidak ditemukan: {$label}" : 'Kode Perusahaan kosong');
+        }
+        if (! in_array((int) $id, $user->accessibleOrganizationIds(), true)) {
+            throw new \InvalidArgumentException('Anda tidak memiliki akses ke perusahaan ' . ($label ?? $id));
+        }
+
+        return Organization::findOrFail($id);
+    }
+
+    private function resolveType(Organization $org, string $code): LetterType
+    {
+        return LetterType::where('organization_id', $org->id)->active()->where('code', $code)->first()
+            ?? throw new \InvalidArgumentException("Kode Jenis Surat tidak ditemukan di {$org->code}: {$code}");
+    }
+
+    private function resolveBranch(Organization $org, string $code): Branch
+    {
+        return Branch::active()->where('code', $code)
+            ->where(fn ($q) => $q
+                ->where('organization_id', $org->id)
+                ->orWhereHas('organizations', fn ($q) => $q->whereKey($org->id)))
+            ->first()
+            ?? throw new \InvalidArgumentException("Kode Cabang tidak ditemukan di {$org->code}: {$code}");
+    }
+
+    /**
+     * Menerima kode lengkap (OPS-ICT-DEV) atau bagian akhirnya (ICT-DEV, DEV) selama
+     * hanya cocok dengan satu unit. Kolom kosong memakai unit user.
+     */
+    private function resolveUnit(Organization $org, string $input, User $user): Department
+    {
+        $units = Department::options([$org->id]);
+
+        if ($input === '') {
+            return $units->firstWhere('id', $user->department_id)
+                ?? throw new \InvalidArgumentException('Kode Unit kosong');
+        }
+
+        $codes = preg_split('/\s*[-\/.>]\s*/', strtoupper($input));
+        $codesOf = fn (Department $unit) => $unit->lineage()->map(fn ($u) => strtoupper($u->code))->all();
+
+        $matches = $units->filter(fn ($unit) => array_slice($codesOf($unit), -count($codes)) === $codes);
+        $exact = $matches->filter(fn ($unit) => $codesOf($unit) === $codes);
+        $matches = $exact->isNotEmpty() ? $exact : $matches;
+
+        return match ($matches->count()) {
+            1 => $matches->first(),
+            0 => throw new \InvalidArgumentException("Kode Unit tidak ditemukan di {$org->code}: {$input}"),
+            default => throw new \InvalidArgumentException("Kode Unit {$input} dimiliki lebih dari satu unit. Tulis lengkap: " . $matches->pluck('code_path')->implode(' atau ')),
+        };
     }
 }

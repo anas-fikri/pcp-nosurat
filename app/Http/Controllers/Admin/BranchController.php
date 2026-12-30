@@ -84,16 +84,6 @@ class BranchController extends Controller
     }
 
     /**
-     * Display the specified branch.
-     */
-    public function show(Branch $branch)
-    {
-        $branch->load(['organization', 'manager', 'users', 'organizations']);
-        
-        return view('admin.branches.show', compact('branch'));
-    }
-
-    /**
      * Show the form for editing the specified branch.
      */
     public function edit(Branch $branch)

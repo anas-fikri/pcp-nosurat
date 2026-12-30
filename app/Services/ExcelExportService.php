@@ -19,7 +19,7 @@ class ExcelExportService
      */
     public function exportLetters(
         int $organizationId,
-        ?int $departmentId = null,
+        ?array $unitIds = null,
         ?string $startDate = null,
         ?string $endDate = null
     ): Spreadsheet {
@@ -31,11 +31,11 @@ class ExcelExportService
         $this->addHeader($sheet, $startDate, $endDate);
 
         // Get data
-        $query = Letter::with(['letterType:id,name,code', 'department:id,name,code', 'fromUser:id,name'])
+        $query = Letter::with(['letterType:id,name,code', 'department.parent.parent', 'fromUser:id,name'])
             ->where('organization_id', $organizationId);
 
-        if ($departmentId) {
-            $query->where('department_id', $departmentId);
+        if ($unitIds !== null) {
+            $query->whereIn('department_id', $unitIds);
         }
 
         if ($startDate) {
@@ -92,7 +92,7 @@ class ExcelExportService
             $sheet->setCellValue('C' . $row, $letter->letter_date?->format('d/m/Y'));
             $sheet->setCellValue('D' . $row, $letter->subject);
             $sheet->setCellValue('E' . $row, $letter->letterType?->name);
-            $sheet->setCellValue('F' . $row, $letter->department?->name);
+            $sheet->setCellValue('F' . $row, $letter->department?->full_path);
             $sheet->setCellValue('G' . $row, $letter->fromUser?->name ?? 'Unknown');
             $sheet->setCellValue('H' . $row, $this->getStatusLabel($letter->status));
 

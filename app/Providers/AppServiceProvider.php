@@ -60,7 +60,7 @@ class AppServiceProvider extends ServiceProvider
         // Gate for approving letters
         Gate::define('approve-letter', function (User $user, Letter $letter) {
             if ($user->organization_id !== $letter->organization_id) return false;
-            if (!$user->is_admin && $user->department_id !== $letter->department_id) return false;
+            if (!$user->is_admin && !in_array((int) $letter->department_id, $user->accessibleUnitIds(), true)) return false;
             if ($user->position) {
                 return $user->position->hierarchy_level <= 5;
             }

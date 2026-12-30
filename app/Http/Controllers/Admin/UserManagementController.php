@@ -18,7 +18,7 @@ class UserManagementController extends Controller
      */
     public function index(Request $request)
     {
-        $query = User::with(['organization', 'department', 'position', 'organizations']);
+        $query = User::with(['organization', 'department.parent.parent', 'position', 'organizations']);
 
         // Search
         if ($request->filled('search')) {
@@ -45,8 +45,7 @@ class UserManagementController extends Controller
 
         // Data for modals
         $organizations = Organization::where('is_active', true)->get();
-        // Determine departments based on org? For now fetch all active
-        $departments = Department::where('is_active', true)->get();
+        $departments = Department::options($organizations->pluck('id')->all());
         $branches = Branch::where('is_active', true)->get();
         $positions = Position::where('is_active', true)->get();
 
@@ -64,7 +63,7 @@ class UserManagementController extends Controller
         
         // If "all" is selected, we need to set first organization as primary
         if ($isAllOrg) {
-            $request->merge(['organization_id' => Organization::first()?->id]);
+            $request->merge(['organization_id' => Organization::first()?->id, 'all_organizations' => true]);
         }
 
         $validated = $request->validate([
@@ -76,7 +75,7 @@ class UserManagementController extends Controller
             'organization_id' => 'required|exists:organizations,id',
             'organization_ids' => 'nullable|array',
             'organization_ids.*' => 'exists:organizations,id',
-            'department_id' => 'nullable|exists:departments,id',
+            'department_id' => ['nullable', $this->unitInOrganization($request)],
             'position_id' => 'nullable|exists:positions,id',
         ]);
 
@@ -134,13 +133,15 @@ class UserManagementController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        $this->authorizeTarget($user);
+
         // Handle "all" organization selection
         $orgId = $request->organization_id;
         $isAllOrg = ($orgId === 'all');
         
         // If "all" is selected, we set first organization as primary for reference
         if ($isAllOrg) {
-            $request->merge(['organization_id' => Organization::first()?->id]);
+            $request->merge(['organization_id' => Organization::first()?->id, 'all_organizations' => true]);
         }
 
         $validated = $request->validate([
@@ -149,7 +150,7 @@ class UserManagementController extends Controller
             'organization_id' => 'nullable|exists:organizations,id',
             'organization_ids' => 'nullable|array',
             'organization_ids.*' => 'exists:organizations,id',
-            'department_id' => 'nullable|exists:departments,id',
+            'department_id' => ['nullable', $this->unitInOrganization($request)],
             'position_id' => 'nullable|exists:positions,id',
             'password' => 'nullable|string|min:6',
         ]);
@@ -162,7 +163,7 @@ class UserManagementController extends Controller
 
         $updateData = [
             'is_active' => $request->boolean('is_active'),
-            'organization_id' => $validated['organization_id'],
+            'organization_id' => $validated['organization_id'] ?? $user->organization_id,
             'department_id' => $validated['department_id'] ?? null,
             'position_id' => $validated['position_id'] ?? null,
         ];
@@ -209,6 +210,8 @@ class UserManagementController extends Controller
      */
     public function destroy(User $user)
     {
+        $this->authorizeTarget($user);
+
         if ($user->id === auth()->id()) {
             return back()->with('error', 'You cannot delete your own account.');
         }
@@ -216,6 +219,31 @@ class UserManagementController extends Controller
         $user->delete();
 
         return back()->with('success', 'User deleted successfully.');
+    }
+
+    /**
+     * Unit harus berada di salah satu organisasi yang diberikan ke user.
+     */
+    private function unitInOrganization(Request $request): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+            // Tujuan "all" berarti semua organisasi.
+            $orgIds = $request->boolean('all_organizations')
+                ? Organization::pluck('id')->all()
+                : array_merge([$request->input('organization_id')], (array) $request->input('organization_ids', []));
+
+            if (! Department::whereKey($value)->whereIn('organization_id', $orgIds)->exists()) {
+                $fail('Unit tidak ditemukan di organisasi user.');
+            }
+        };
+    }
+
+    /**
+     * Admin biasa tidak boleh mengubah atau menghapus Super Admin.
+     */
+    private function authorizeTarget(User $target): void
+    {
+        abort_if($target->isSuperAdmin() && ! auth()->user()->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat mengubah akun Super Admin.');
     }
 
     /**

@@ -76,7 +76,7 @@
                 </li>
                 <li class="slide">
                     <a href="{{ route('admin.departments.index') }}" class="side-menu__item {{ request()->routeIs('admin.departments.*') ? 'active' : '' }}" role="menuitem">
-                        <i class="ri-team-line me-2"></i> Departemen
+                        <i class="ri-team-line me-2"></i> Struktur Unit
                     </a>
                 </li>
                 <li class="slide">
